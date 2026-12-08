@@ -80,28 +80,4 @@ export const tis = {
     cls: isCls,
     fn: isFn,
 };
-const isSz = (a, ...sz) => 0===sz.length ? true
-    : (1===sz.length) ? (a.length===sz[0])
-    : (sz[0]<=a.length && a.length<=sz[1]);
-//const tar = (v,fn)=>Array.isArray(v) && (fn ? v.every(x=>fn(x)) : true));
-//const tar = v => Array.isArray(v);
-tis.ary = Object.freeze(Object.keys(tis).reduce((o,k)=>{
-    //o[k] = (v, ...w) => tis.ary(v) && v.every(x=>tis[k](x, ...w));
-    //o[k] = (v, ...w) => tar(v) && v.every(x=>tis[k](x, ...w));
-    o[k] = (v, ...w) => Array.isArray(v) && (w.every(z=>tis.int(z))
-        ? (isSz(v, ...w) && v.every(x=>tis[k](x)))
-        : v.every(x=>tis[k](x, ...w)));
-    return o;
-}, tis.ary);
-tis.obj = isObj;
-//export const R = (o, ...keys) => tis.obj(o) && keys.every(k=>Object.hasOwn(o,k));
-//export const tob = Object.freeze(Object.keys(tis).reduce((o,k)=>{
-tis.obj = Object.freeze(Object.keys(tis).reduce((o,k)=>{
-    //o[k] = (v, ...w) => tis.obj(v) && v.every(x=>tis[k](x, ...w));
-    //o[k] = (k, o, ...a) => tis.obj(o) && Object.hasOwn(o, k) && tis[k](o.k, ...a));
-//    o[k] = (k, o, ...a) => isObj(o) && Object.hasOwn(o, k) && tis[k](o[k], ...a));
-    o[k] = (o, k, ...a) => isObj(o) && Object.hasOwn(o, k) && tis[k](o[k], ...a));
-    return o;
-}, isObj));
-//}, R));
 
