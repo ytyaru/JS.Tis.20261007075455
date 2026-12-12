@@ -1,3 +1,4 @@
+// (v)のみ。(v,C)などの拡張引数一切なしAPIに限定する。
 const isObj = v=>null!==v && 'object'===typeof v;
 const isRun = v=>'function'===typeof v;
 const fnNms = Object.freeze({
@@ -38,6 +39,7 @@ const isEs5ClsCode = s => !(isEs6ClsCode(s) || isNatCode(s));
 isCls.es5 = v => isCls(v) && isEs5ClsCode(getCode(v));
 //isCls.is = (v,C)=>isCls(v) && v===C;
 //isCls.of = (v,C)=>isCls(v) && C.isPrototypeOf(v);
+//is,ofの他にsubも追加したいが保留。(v,C)のように複数引数あるとaryと掛け合わさると複雑化するので。
 const isIns = v => {
     if (!isObj(v) || Array.isArray(v)) return false;
     const proto = Object.getPrototypeOf(v);
@@ -70,6 +72,7 @@ isAry.has.evn = v => isAry(v) && 0 < v.length && (0===v.length % 2);
 isAry.has.odd = v => isAry(v) && 0 < v.length && (1===v.length % 2);
 isAry.mul.evn = v => isAry(v) && 1 < v.length && (0===v.length % 2);
 isAry.mul.odd = v => isAry(v) && 1 < v.length && (1===v.length % 2);
+// 本当はlen(l),rng(min,max)も追加したいがcls.es6.of(v,C)と掛け合わさると引数が複雑化するので保留
 
 export const tis = {
     nun: v=>'und nul nan'.split(' ').some(n=>tis[n](v)),
@@ -87,8 +90,6 @@ export const tis = {
 
     ref: v=>isObj(v) || isRun(v),
     obj: isObj,
-//    ary: v => Array.isArray(v),
-//    ary: (v,fn)=>Array.isArray(v) && (fn ? v.every(x=>fn(x)) : true),
     ary: isAry,
     pob: v=>isObj(v) && Object.prototype===Object.getPrototypeOf(v), // Plain Object
     nob: v=>isObj(v) && null===Object.getPrototypeOf(v),             // None Prototype Object
@@ -97,57 +98,20 @@ export const tis = {
     cls: isCls,
     fn: isFn,
 };
+const addAryFn = (fn,k,n) => fn[k] = v => 'emp'===n ? (fn(v) || v.every(x=>tis[k](x))) : (fn(v) && v.every(x=>tis[k](x)));
 for (let k of Object.keys(tis).filter(k=>'ary'!==k)) {
     for (let n of 'emp one has mul evn odd'.split(' ')) {
-        isAry[n][k] = v => isAry[n](v) && v.every(x=>tis[k](x));
+        addAryFn(isAry[n], k, n);
         if (['has','mul'].some(x=>x===n)) {
             for (let m of 'evn odd'.split(' ')) {
-                isAry[n][m][k] = v => isAry[n][m](v) && v.every(x=>tis[k](x));
+                addAryFn(isAry[n][m], k, n);
             }
         }
     }
 }
+// Nullable
+for (let k of Object.keys(tis).filter(k=>'nul'!==k)) {
+    tis.nul[k] = v => tis.nul(v) || tis[k](v);
+    // tis子再起的に全部に対して行いたいのだが、どう実装すべきか
+}
 
-/*
-for (let k of Object.keys(tis).filter(k=>'ary'!==k)) {
-//    isAry[k] = v => isAry(v) && 0 < v.length && v.every(x=>tis[k](x));
-    isAry.emp[k] = v => isAry(v) && v.every(x=>tis[k](x));
-    isAry.one[k] = v => isAry(v) && 1===v.length && v.every(x=>tis[k](x));
-    isAry.has[k] = v => isAry(v) && 0 < v.length && v.every(x=>tis[k](x));
-    isAry.mul[k] = v => isAry(v) && 1 < v.length;
-    isAry.evn[k] = v => isAry(v) && (0===v.length % 2);
-    isAry.odd[k] = v => isAry(v) && (1===v.length % 2);
-    isAry.has.evn[k] = v => isAry(v) && 0 < v.length && (0===v.length % 2);
-    isAry.has.odd[k] = v => isAry(v) && 0 < v.length && (1===v.length % 2);
-    isAry.mul.evn[k] = v => isAry(v) && 1 < v.length && (0===v.length % 2);
-    isAry.mul.odd[k] = v => isAry(v) && 1 < v.length && (1===v.length % 2);
-}
-*/
-/*
-for (let k of Object.keys(tis).filter(k=>'ary'!==k)) {
-    isAry.emp[k] = v => isAry.emp(v) && v.every(x=>tis[k](x));
-    isAry.one[k] = v => isAry.one(v) && v.every(x=>tis[k](x));
-    isAry.has[k] = v => isAry.has(v) && v.every(x=>tis[k](x));
-    isAry.mul[k] = v => isAry.mul(v) && v.every(x=>tis[k](x));
-    isAry.evn[k] = v => isAry.evn(v) && v.every(x=>tis[k](x));
-    isAry.odd[k] = v => isAry.odd(v) && v.every(x=>tis[k](x));
-    isAry.has.evn[k] = v => isAry.has.evn(v) && v.every(x=>tis[k](x));
-    isAry.has.odd[k] = v => isAry.has.odd(v) && v.every(x=>tis[k](x));
-    isAry.mul.evn[k] = v => isAry.mul.evn(v) && v.every(x=>tis[k](x));
-    isAry.mul.odd[k] = v => isAry.mul.odd(v) && v.every(x=>tis[k](x));
-}
-*/
-/*
-for (let k of Object.keys(tis).filter(k=>'ary'!==k)) {
-    isAry.emp[k] = v => isAry.emp(v) && v.every(x=>tis[k](x));
-    isAry.one[k] = v => isAry.one(v) && v.every(x=>tis[k](x));
-    isAry.has[k] = v => isAry.has(v) && v.every(x=>tis[k](x));
-    isAry.mul[k] = v => isAry.mul(v) && v.every(x=>tis[k](x));
-    isAry.evn[k] = v => isAry.evn(v) && v.every(x=>tis[k](x));
-    isAry.odd[k] = v => isAry.odd(v) && v.every(x=>tis[k](x));
-    isAry.has.evn[k] = v => isAry.has.evn(v) && v.every(x=>tis[k](x));
-    isAry.has.odd[k] = v => isAry.has.odd(v) && v.every(x=>tis[k](x));
-    isAry.mul.evn[k] = v => isAry.mul.evn(v) && v.every(x=>tis[k](x));
-    isAry.mul.odd[k] = v => isAry.mul.odd(v) && v.every(x=>tis[k](x));
-}
-*/

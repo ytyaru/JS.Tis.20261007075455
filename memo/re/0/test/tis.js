@@ -158,13 +158,172 @@ describe("tis", () => {
                     test.each([[[]]])('%p',v=>expect(tis.ary.emp(v)).toBe(true));
                 });
                 describe('false',()=>{
-                    test.each([[false],[0],[''],[0,'']])('%p',v=>expect(tis.ary.emp(v)).toBe(false));
+                    test.each([[false],[0],[''],[0,''],0])('%p',v=>expect(tis.ary.emp(v)).toBe(false));
                 });
-
             });
-
+            describe('one(v)',()=>{
+                describe('true',()=>{
+                    test.each([[[false],[0],[''],[Map],[new Map()]]])('%p',v=>expect(tis.ary.one(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[],[0,1],0].map(x=>[x]))('%p',v=>expect(tis.ary.one(v)).toBe(false));
+                });
+            });
+            describe('has(v)',()=>{
+                describe('true',()=>{
+                    test.each([[[false],[0,'']]])('%p',v=>expect(tis.ary.has(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[],0].map(x=>[x]))('%p',v=>expect(tis.ary.has(v)).toBe(false));
+                });
+            });
+            describe('mul(v)',()=>{
+                describe('true',()=>{
+                    test.each([[[0,false],[0,'',Map]]])('%p',v=>expect(tis.ary.mul(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[],[0],0].map(x=>[x]))('%p',v=>expect(tis.ary.mul(v)).toBe(false));
+                });
+            });
+            describe('evn(v)',()=>{
+                describe('true',()=>{
+                    test.each([[[],[0,false],[0,'',Map,new Map()]]])('%p',v=>expect(tis.ary.evn(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[0],[0,false,'']].map(x=>[x]))('%p',v=>expect(tis.ary.evn(v)).toBe(false));
+                });
+            });
+            describe('odd(v)',()=>{
+                describe('true',()=>{
+                    test.each([[0],[0,false,'']].map(x=>[x]))('%p',v=>expect(tis.ary.odd(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[[],[0,false],[0,'',Map,new Map()]]])('%p',v=>expect(tis.ary.odd(v)).toBe(false));
+                });
+            });
+            describe('has.evn(v)',()=>{
+                describe('true',()=>{
+                    test.each([[[0,false],[0,'',Map,new Map()]]])('%p',v=>expect(tis.ary.has.evn(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[],[0],[0,false,'']].map(x=>[x]))('%p',v=>expect(tis.ary.has.evn(v)).toBe(false));
+                });
+            });
+            describe('has.odd(v)',()=>{
+                describe('true',()=>{
+                    test.each([[0],[0,false,'']].map(x=>[x]))('%p',v=>expect(tis.ary.has.odd(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[[],[0,false],[0,'',Map,new Map()]]])('%p',v=>expect(tis.ary.has.odd(v)).toBe(false));
+                });
+            });
+            describe('mul.evn(v)',()=>{
+                describe('true',()=>{
+                    test.each([[[0,false],[0,'',Map,new Map()]]])('%p',v=>expect(tis.ary.mul.evn(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[],[0],[0,false,'']].map(x=>[x]))('%p',v=>expect(tis.ary.mul.evn(v)).toBe(false));
+                });
+            });
+            describe('mul.odd(v)',()=>{
+                describe('true',()=>{
+                    test.each([[0,false,''],[0,1,2,3,4]].map(x=>[x]))('%p',v=>expect(tis.ary.mul.odd(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[[],[0],[0,false],[0,'',Map,new Map()]]])('%p',v=>expect(tis.ary.mul.odd(v)).toBe(false));
+                });
+            });
         });
         describe('ItemType',()=>{
+            describe('emp',()=>{
+                describe('und(v)',()=>{
+                    describe('true',()=>{
+                        test.each([[],[undefined],[undefined,undefined]].map(x=>[x]))('%p',v=>expect(tis.ary.emp.und(v)).toBe(true));
+                    });
+                    describe('false',()=>{
+                        test.each([[0],[null],[NaN],[false],[0,1]].map(x=>[x]))('%p',v=>expect(tis.ary.emp.und(v)).toBe(false));
+                    });
+                });
+                describe('nul(v)',()=>{
+                    describe('true',()=>{
+                        test.each([[],[null],[null,null]].map(x=>[x]))('%p',v=>expect(tis.ary.emp.nul(v)).toBe(true));
+                    });
+                    describe('false',()=>{
+                        test.each([[0],[undefined],[NaN],[false],[0,1]].map(x=>[x]))('%p',v=>expect(tis.ary.emp.nul(v)).toBe(false));
+                    });
+                });
+                describe('nan(v)',()=>{
+                    describe('true',()=>{
+                        test.each([[],[NaN],[NaN,NaN]].map(x=>[x]))('%p',v=>expect(tis.ary.emp.nan(v)).toBe(true));
+                    });
+                    describe('false',()=>{
+                        test.each([[0],[undefined],[null],[false],[0,1]].map(x=>[x]))('%p',v=>expect(tis.ary.emp.nan(v)).toBe(false));
+                    });
+                });
+                describe('bln(v)',()=>{
+                    describe('true',()=>{
+                        test.each([[],[true],[false],[false,true]].map(x=>[x]))('%p',v=>expect(tis.ary.emp.bln(v)).toBe(true));
+                    });
+                    describe('false',()=>{
+                        test.each([[0],[undefined],[null],[NaN],[0,1]].map(x=>[x]))('%p',v=>expect(tis.ary.emp.bln(v)).toBe(false));
+                    });
+                });
+            });
+            describe('one',()=>{
+                describe('und(v)',()=>{
+                    describe('true',()=>{
+                        test.each([[undefined]].map(x=>[x]))('%p',v=>expect(tis.ary.one.und(v)).toBe(true));
+                    });
+                    describe('false',()=>{
+                        test.each([[],[undefined,undefined],[0],[null],[NaN],[false],[0,1]].map(x=>[x]))('%p',v=>expect(tis.ary.one.und(v)).toBe(false));
+                    });
+                });
+            });
+            describe('has',()=>{
+                describe('und(v)',()=>{
+                    describe('true',()=>{
+                        test.each([[undefined],[undefined,undefined]].map(x=>[x]))('%p',v=>expect(tis.ary.has.und(v)).toBe(true));
+                    });
+                    describe('false',()=>{
+                        test.each([[],[0],[null],[NaN],[false],[0,1]].map(x=>[x]))('%p',v=>expect(tis.ary.has.und(v)).toBe(false));
+                    });
+                });
+            });
+            describe('mul',()=>{
+                describe('und(v)',()=>{
+                    describe('true',()=>{
+                        test.each([[undefined,undefined],[undefined,undefined,undefined]].map(x=>[x]))('%p',v=>expect(tis.ary.mul.und(v)).toBe(true));
+                    });
+                    describe('false',()=>{
+                        test.each([[],[undefined],[0],[null],[NaN],[false],[0,1]].map(x=>[x]))('%p',v=>expect(tis.ary.mul.und(v)).toBe(false));
+                    });
+                });
+            });
+            describe('evn',()=>{
+                describe('und(v)',()=>{
+                    describe('true',()=>{
+                        test.each([[],[undefined,undefined]].map(x=>[x]))('%p',v=>expect(tis.ary.evn.und(v)).toBe(true));
+                    });
+                    describe('false',()=>{
+                        test.each([[undefined],[undefined,undefined,undefined],[0],[null],[NaN],[false],[0,1]].map(x=>[x]))('%p',v=>expect(tis.ary.evn.und(v)).toBe(false));
+                    });
+                });
+            });
+            describe('odd',()=>{
+                describe('und(v)',()=>{
+                    describe('true',()=>{
+                        test.each([[undefined],[undefined,undefined,undefined]].map(x=>[x]))('%p',v=>expect(tis.ary.odd.und(v)).toBe(true));
+                    });
+                    describe('false',()=>{
+                        test.each([[],[undefined,undefined],[0],[null],[NaN],[false],[0,1]].map(x=>[x]))('%p',v=>expect(tis.ary.odd.und(v)).toBe(false));
+                    });
+                });
+            });
+
+
+
+
+
         });
         describe('Length.ItemType',()=>{
         });
