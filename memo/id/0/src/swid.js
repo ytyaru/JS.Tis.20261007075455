@@ -25,17 +25,17 @@ export class Swid {// SwapBase64URL ID
     }
     static byte(power) {return this.size(power).byte}
     static bit(power) {return this.size(power).bit}
-    static get(power) {return crypto.getRandomValues(new Uint8Array(this.byte(power)))}
+    static u8a(power) {return crypto.getRandomValues(new Uint8Array(this.byte(power)))}
     static new(...args) {return new this(...args)}
     #o;
     constructor(power=3, u8a=null) {
         const {byte,bit} = Swid.size(power);
         this.#o = {power, byte, bit, u8a};
-        if ([null,undefined].includes(u8a)) {this.#o.u8a = Swid.get(power)}
+        if ([null,undefined].includes(u8a)) {this.#o.u8a = Swid.u8a(power)}
         if (!(this.#o.u8a instanceof Uint8Array)) {throw new TypeError(`u8aはUint8Arrayインスタンスであるべきです。`)}
         if (this.#o.u8a.byteLength!==(byte)) {throw new TypeError(`u8aバイト長不正。期待値:${byte}, 実際値:${this.#o.u8a.byteLength}`)}
     }
-    get u8a() {return this.u8a}
+    get u8a() {return this.#o.u8a}
     get str() {return (this.#o.str ??= SwapBase64URL.toStr(this.#o.u8a))}
     get bit() {return this.#o.bit}
     get byte() {return this.#o.byte}
