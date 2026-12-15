@@ -41,8 +41,6 @@ class FunctionConstraint extends Constraint {
     get nestable() {return this.#o.nestable}
     get newable() {return this.#o.newable}
 }
-
-
 class ConstraintFactory {
     static any(options) {return new Constraint(options)}
     static number(options) {return new NumberConstraint(options)}
@@ -50,9 +48,6 @@ class ConstraintFactory {
     static fn(options) {return new FunctionConstraint(options)}
 }
 class ConstraintInspector {
-    constructor(constraint, v) {
-
-    }
     static inspect(constraint, v) {
         const r = {};
         r.isUndefined = undefined===v;
@@ -98,12 +93,140 @@ class ConstraintInspector {
         const a = ConstraintInspector.#fnAttrs;
         return (isA ? a.filter((_,i) =>1!==i) : a.slice(1)).includes(c=>c===fn.constructor?.name);
     }
-    /*
-    #isFnAttr(isA=false) {
-        const attrs = ['Async','Generator'];
-        const cands = [attrs[isA ? 0 : 1], attrs[0]+attrs[1]];
-        return cands.includes(c=>`${c}Function`===fn.constructor?.name);
-    }
-    */
     #isNewable(fn) {try {Reflect.construct(String, [], fn); return true;} catch {return false;}}
+}
+
+const defaults = [
+    [Boolean, false],
+    [Number, 0],
+    [String, ''],
+    [BigInt, 0n],
+    [Symbol, Symbol()],
+    [Object, null],
+    [Array, null],
+    [Function, null],
+];
+const getDefaultValue = v => {
+    typeof v
+}
+
+const getTag = v=>Object.prototype.toString.call(v).slice(8,-1);
+class Box {
+//    constructor(constraint, mutable, initializable, disposable) {
+//        this.#o = {constraint, mutable, initializable, disposable};
+//    constructor(v, constraint, mutable, onSet, onDispose) {
+    constructor(v, constraint, mutable, onSet) {
+        if (!(constraint instanceof Constraint)) {throw new TypeError(`constraint`)}
+        if ('boolean'!==mutable) {throw new TypeError(`mutable`)}
+        if (!([undefined,null].includes(onSet) || 'funtion'===typeof onSet)) {throw new TypeError(`onSet`)}
+        this.#o = {v, constraint, mutable, onSet, onDispose};
+    }
+    get constraint() {return this.#o.constraint}
+    get mutable() {return this.#o.mutable}
+    get v() {return this.#o.v}
+    set v(x) {
+        const tag = getTag(this.#o.onSet); 
+        switch (tag) {
+            case 'Function': return this.#o.onSet(x,ConstraintInspector.inspect(this.#o.constraint, v));
+            case 'Null': ({throw new Error(`no assignment`)});
+            default: return; // Undefined
+        }
+    }
+}
+class ObjectBox extends Box {
+    constructor(v, constraint, mutable, onInit, onSet, onDispose) {
+        super(v, constraint, mutable, onSet, onDispose);
+        if (!([undefined,null].includes(onDispose) || 'funtion'===typeof onDispose)) {throw new TypeError(`onDispose`)}
+        if (!([undefined,null].includes(onInit) || 'funtion'===typeof onInit)) {throw new TypeError(`onInit`)}
+    }
+    init(...args) {
+        const r = this.#o.onInit(...args);
+        this.#o.inited = true;
+        return r;
+    }
+    get disposable() {return !!this.#o.onDispose}
+    [Symbol.dispose]() {if ('funtion'===typeof this.#o.dispose) this.#o.onDispose(this);}
+
+}
+class PrimitiveBox extends Box {
+    constructor(v, constraint, mutable, dispose) {
+        super(constraint, mutable, dispose);
+        this.#o.v = v;
+    }
+    get v() {return this.#o.v}
+    set v(x) {
+        this.#o.onSet(x,ConstraintInspector.inspect(this.#o.constraint, v));
+    }
+    #setDefault() {
+        
+    }
+}
+
+
+// primitive/object
+class ValueInspector {
+    static #typeofs = {
+        p: ['boolean','number','string','bigint','symbol'],
+        o: ['object','function'], 
+    }
+    static #ptos = ;
+    static inspect(v) {
+        const tof = typeof v;
+        const o = {name:tof,is:{}};
+        [...this.#typeofs.p, ...this.#typeofs.o].map(t=>o.is[t]=t===tof);
+        o.is.ref = this.#isReference(tof);
+        o.is.und = undefined===v;
+        o.is.nul = null===v;
+        if (o.is.ref) {
+            o.is.obj = 'object'===tof && null!==v;
+            o.is.fn = 'function'===tof;
+            if (o.is.obj) {
+                if (Array.isArray(v)) {
+                    o.is.ary = true;
+                    o.is.emp = 0===v.length;
+                }
+                const proto = Object.getPrototypeOf(v);
+                const p = null===proto ? 'nob' : Object.prototype===proto ? 'pob' :proto.constructor===proto ? 'ins' : '';
+                if (p) {o.is[p] = true}
+            } else if (o.is.fn) {
+                o.is.async = this.#isFnAttr(v,true);
+                o.is.gen = this.#isFnAttr(v,false);
+                o.is.newable = this.#isNewable(v);
+                o.is.has = 0<Object.keys(v).length; // ES5擬似クラスのプロパティまたは子関数が1個以上有る
+            }
+        } else {
+            o.is.bln = 'boolean'===tof;
+            o.is.num = 'number'===tof;
+            o.is.str = 'string'===tof;
+            o.is.big = 'bigint'===tof;
+            o.is.sym = 'symbol'===tof;
+            if (o.is.num) {
+                o.is.nan = Number.isNaN(v);
+                o.is.inf = [Infinity,-Infinity].includes(v);
+                o.is.uns = v<Number.MIN_SAFE_INTEGER || Number.MAX_SAFE_INTEGER<v;
+                o.is.flt = !Number.isInteger(v) && !o.is.nan && !o.is.inf;
+            }
+            if (o.is.str) {
+                o.is.emp = 0===v.length;
+            }
+        }
+        if (this.#isPrimitive(tof))
+        else {}
+    }
+    static #isPrimitive(tof) {return this.#typeofs.inclues(tof)}
+    static #isReference(tof) {return !this.isPrimitive(tof)}
+    static #fnAttrs = ['Async', 'Generator', 'AsyncGenerator'].map(n=>`${n}Function`);
+    #isFnAttr(fn,isA=false) {
+        const a = ConstraintInspector.#fnAttrs;
+        return (isA ? a.filter((_,i) =>1!==i) : a.slice(1)).includes(c=>c===fn.constructor?.name);
+    }
+    #isNewable(fn) {try {Reflect.construct(String, [], fn); return true;} catch {return false;}}
+    static #isIns(v) {
+//        if (!isObj(v) || Array.isArray(v)) return false;
+        const proto = Object.getPrototypeOf(v);
+        if (proto === null || proto === Object.prototype) return false;
+        return proto === proto.constructor;
+//        const ctor = proto.constructor;
+//        return isRun(ctor) && ctor.prototype === proto;
+    }
 }
