@@ -18,4 +18,11 @@ export tnu = {
     odd: v=>0!==(v%2),
 
     rng: (v,a,b)=>0===rng(v,a,b),
+
+    p2: (v, bit, signed) => {
+        const h = 2 ** (bit - 1);
+        const min =  signed ? -h : 0;
+        const max = (signed ?  h : 2 ** bit) - 1;
+        return 0 === rng(v, min, max);
+    };
 }
