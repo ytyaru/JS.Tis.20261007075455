@@ -1,0 +1,124 @@
+const eo3 = (d) => (d < 0.5 ? -1 : 0.5 < d ? 1 : 0);
+const eo = (f, o) => {
+    const m = f % 2;
+    const hit = o ? Math.abs(m) === 1 : m === 0;
+    return hit ? 0 : 1;
+};
+const half = (scaled, isOdd = false) => {
+    const floor = Math.floor(scaled);
+    const t = eo3(scaled - floor);
+    const add = t !== 0 ? (t === 1 ? 1 : 0) : eo(floor, isOdd);
+    return floor + add;
+};
+
+const wrapSafeInt = (scaled) => {
+    const maxSafe = Number.MAX_SAFE_INTEGER;
+    const width = maxSafe * 2 + 1;
+    const offset = scaled + maxSafe;
+    return (((offset % width) + width) % width) - maxSafe;
+};
+
+const makeThrow = (makeMsg) => (ctx) => { throw new RangeError(makeMsg(ctx)); };
+const makeWarn = (makeMsg) => (ctx) => {
+    console.warn(makeMsg(ctx));
+    return ctx.current;
+};
+const keepCurrent = ({ current }) => current;
+
+const stepHandlers = new Map([
+    ...["trunc", "floor", "ceil"].map((n) => [n, ({ scaled }) => Math[n](scaled)]),
+    ["halfUp", ({ scaled }) => Math.round(scaled)],
+    ...["Even", "Odd"].map((n) => [`half${n}`, ({ scaled }) => half(scaled, "Odd" === n)]),
+    ["throw", makeThrow(({ x }) => `Value ${x} is not aligned to step unit`)],
+    ["warn", makeWarn(({ x }) => `Value ${x} is not aligned to step unit; keeping current value.`)],
+    ["ignore", keepCurrent],
+]);
+
+const rangeHandlers = new Map([
+    ["overflow", ({ scaled }) => wrapSafeInt(scaled)],
+    ["throw", makeThrow(({ x }) => `Value ${x} is out of safe range`)],
+    ["warn", makeWarn(({ x }) => `Value ${x} is out of safe range; keeping current value.`)],
+    ["ignore", keepCurrent],
+]);
+
+const assertSafeInt = (n, msg) => {
+    if (!Number.isSafeInteger(n)) {
+        throw new RangeError(msg);
+    }
+    return n;
+};
+
+export class Dyadic { // 二進有理数
+    #o;
+
+    constructor(fbit = 1, v = 0, options = {}) {
+        if (!Number.isInteger(fbit) || fbit < 1 || fbit > 53) {
+            throw new RangeError("fbit must be an integer from 1 to 53");
+        }
+
+        const stepOut = options.stepOut ?? "throw";
+        const rangeOut = options.rangeOut ?? "throw";
+
+        if (!stepHandlers.has(stepOut)) {
+            throw new TypeError(`Unknown stepOut mode: ${stepOut}`);
+        }
+        if (!rangeHandlers.has(rangeOut)) {
+            throw new TypeError(`Unknown rangeOut mode: ${rangeOut}`);
+        }
+
+        const scale = 2 ** fbit;
+        const limit = Number.MAX_SAFE_INTEGER / scale;
+        const timit = Math.trunc(limit);
+
+        this.#o = {
+            v: 0,
+            mode: Object.freeze({ stepOut, rangeOut }),
+            min: -limit,
+            max: limit,
+            range: Object.freeze([-limit, limit]),
+            int: Object.freeze({
+                bit: 53 - fbit,
+                min: -timit,
+                max: timit,
+                range: Object.freeze([-timit, timit]),
+            }),
+            flt: Object.freeze({
+                bit: fbit,
+                scale,
+                step: 2 ** -fbit,
+            }),
+        };
+
+        this.v = v;
+    }
+
+    get mode() { return this.#o.mode; }
+    get flt() { return this.#o.flt; }
+    get int() { return this.#o.int; }
+    get range() { return this.#o.range; }
+    get min() { return this.#o.min; }
+    get max() { return this.#o.max; }
+    get v() { return this.#o.v; }
+
+    set v(x) {
+        if (!Number.isFinite(x)) {
+            throw new TypeError("x must be a finite number");
+        }
+
+        const { scale } = this.#o.flt;
+        const { stepOut, rangeOut } = this.#o.mode;
+        const ctx = { x, scaled: x * scale, current: this.#o.v * scale };
+
+        const isSafe = Number.isSafeInteger(ctx.scaled);
+        const isAligned = isSafe && ctx.scaled / scale === x;
+
+        const nextScaled = !isSafe
+            ? rangeHandlers.get(rangeOut)(ctx)
+            : !isAligned
+                ? stepHandlers.get(stepOut)(ctx)
+                : ctx.scaled;
+
+        this.#o.v = assertSafeInt(nextScaled, "Result is out of safe integer range") / scale;
+    }
+}
+
