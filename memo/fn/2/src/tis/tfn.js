@@ -30,10 +30,10 @@ export const tfn = {
     },
     has: v=>0<Object.keys(v), // ES5擬似クラス・インスタンス or 関数オブジェクト木の節
     capitalized: v=> /^[A-Z]/.test(v?.name), 
+    // コメント削除, 文字列リテラル（'' , "" , ``）を空文字に置換, 正規表現リテラルを除外
     getCode: v=> Function.prototype.toString.call(v)
-        .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').trim() // コメント削除
-        .replace(/(["'`])(?:(?!\1)[^\\]|\\.)*?\1/g, '""') // 文字列リテラル（'' , "" , ``）を空文字に置換
-        .replace(/\/([^\/\n\\]|\\.)+\/[gimsuy]*/g, '//') : '', // 正規表現リテラルを除外
-    }
+        .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').trim()
+        .replace(/(["'`])(?:(?!\1)[^\\]|\\.)*?\1/g, '""')
+        .replace(/\/([^\/\n\\]|\\.)+\/[gimsuy]*/g, '//'),
 }
 tfn.isCls = v=>tfn.is(v) && tfn.isNewable(v) && tfn.capitalized(v);// isNewable(function定義関数含む)のうち先頭1字が大文字ならES5擬似クラスと仮定する。ES6であっても先頭一字目が大文字でなければクラスでないものとする。理由はトランスパイルによるES6→ES5擬似クラス化に対応するため。

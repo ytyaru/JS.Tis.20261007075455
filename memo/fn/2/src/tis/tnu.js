@@ -1,5 +1,5 @@
 import {rng} from './rng.js';
-export tnu = {
+export const tnu = {
 //    is: 'number'===typeof v,
     nan: v=>Number.isNaN(v),
     inf: v=>[Infinity,-Infinity].includes(v),
@@ -17,5 +17,5 @@ export tnu = {
     evn: v=>0===(v%2),
     odd: v=>0!==(v%2),
 
-    rng: (v,a,b)=>0===rng(v,a,b),
+    rng: (v,a,b)=>0===rng.try(v,a,b),
 }
