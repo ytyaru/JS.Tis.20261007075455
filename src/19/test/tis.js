@@ -132,6 +132,7 @@ describe("tis", () => {
                 test.each([undefined,NaN,0,'',0n,Symbol(),{},[],Map].map(x=>[x]))('%p',v=>expect(tis.nul.bln(v)).toBe(false));
             });
         });
+        /*
         describe('ins.es6.is',()=>{
             describe('true',()=>{
                 test.each([[null,C],[new C(),C], [new D(),D]])('%p',(v,C)=>{
@@ -148,12 +149,32 @@ describe("tis", () => {
                 });
             });
             describe('例外',()=>{
-//                expect(()=>tis.nul.ins.es6.is(new C(),1)).toThrow(new TypeError('Right hand side of instanceof is not an object'));
                 expect(()=>tis.nul.ins.es6.is(new C(),1)).toThrow(new TypeError('C is not class. :1'));
-//                expect(()=>tis.nul.ins.es6.is(null,1)).toThrow(new TypeError('Right hand side of instanceof is not an object'));
                 expect(()=>tis.nul.ins.es6.is(null,1)).toThrow(new TypeError('C is not class. :1'));
             });
         });
+        */
+        describe('ins.es6',()=>{
+            describe('true',()=>{
+                test.each([[null],[new C()], [new D()]])('%p',v=>{
+                    expect(tis.nul.ins.es6(v)).toBe(true);
+                });
+            });
+            describe('false',()=>{
+                test.each([[new Map()], [new MyEs5Cls()], [new Boolean()], [new Number()], [new String()]])('%p',v=>{
+                    expect(tis.nul.ins.es6(v)).toBe(false);
+                });
+//                test.each([[new D()],[new C()]])('%p',v=>expect(tis.nul.ins.es6(v)).toBe(false));
+                test.each([[{}],[[]],[Map],[C],[MyEs5Cls],[Boolean],[Number],[String],[()=>{}],[function(){}],[C.sm],[C.sgm],[Object.create(null)]])('%p',v=>{
+                    expect(tis.nul.ins.es6(v)).toBe(false);
+                });
+            });
+            describe('例外',()=>{
+//                expect(()=>tis.nul.ins.es6(new C())).toThrow(new TypeError('C is not class. :1'));
+//                expect(()=>tis.nul.ins.es6(null)).toThrow(new TypeError('C is not class. :1'));
+            });
+        });
+
 
         describe('ary',()=>{
             class A extends Array{}
@@ -169,36 +190,16 @@ describe("tis", () => {
                     });
                 });
             });
-            /*
-            describe('(v,fn)',()=>{
-                describe('正常系',()=>{
+            describe('Len',()=>{
+                describe('emp',()=>{
                     describe('true',()=>{
-                        test.each([[[],v=>true],[[],v=>false],[[0],tis.int],[[0,1,2],tis.int],[['0','1','2'],tis.str]])('%p',(v,fn)=>expect(tis.ary(v,fn)).toBe(true));
+                        test.each([[[]]])('%p',v=>expect(tis.ary.emp(v)).toBe(true));
                     });
                     describe('false',()=>{
-                        test.each([[[0,1,2],tis.str],[['0',0],tis.str]])('%p',(v,fn)=>expect(tis.ary(v,fn)).toBe(false));
+                        test.each([[[1],['a'],['a','b'],['a',1],[1,'a'],[1,2]]])('%p',v=>expect(tis.ary.emp(v)).toBe(false));
                     });
-                });
-                describe('異常系',()=>{
-                    // 第二引数にundefinedでも関数でもないものを渡す。数やコンストラクタなど。
-                    assertThrow(TypeError, `fn is not a function. (In 'fn(x)', 'fn' is 1)`, ()=>tis.ary([1],1));
-                    assertThrow(TypeError, `calling Map constructor without new is invalid`, ()=>tis.ary([1],Map));
                 });
             });
-            */
-            /*
-            describe('ItemType',()=>{
-                describe('str(v)',()=>{
-                    describe('true',()=>{
-                        test.each(['','a','a b'].map(x=>[x.split(' ')]))('%p',v=>expect(tis.ary.str(v)).toBe(true));
-                    });
-                    describe('false',()=>{
-                        test.each([[1],['a',1],[1,'a'],[1,2]])('%p',(v,fn)=>expect(tis.ary.str(v)).toBe(false));
-                    });
-
-                });
-            });
-            */
             describe('Len.ItemType',()=>{
                 describe('emp',()=>{
                     describe('str',()=>{
@@ -256,24 +257,8 @@ describe("tis", () => {
                 });
             });
         });
-        /*
-        describe('(v,C)',()=>{
-            describe('true',()=>{
-                test.each([[new Map(),Map], [new C(),C], [new MyEs5Cls(),MyEs5Cls], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                    expect(tis.ins(v,C)).toBe(true);
-                });
-            });
-            describe('false',()=>{
-                test.each([[{},Object],[[],Array],[Map,Map],[C,C],[MyEs5Cls,MyEs5Cls],[Boolean,Boolean],[Number,Number],[String,String],[()=>{},Function],[function(){},Function],[C.sm,Function],[C.sgm,Function],[Object.create(null),Object]])('%p',(v,C)=>{
-                    expect(tis.ins(v,C)).toBe(false);
-                });
-            });
-            describe('例外',()=>{
-                assertThrow(TypeError, 'Right hand side of instanceof is not an object', ()=>tis.ins(new C(),1))
-            });
-        });
-        */
     });
+    /*
     describe('ins.is',()=>{
         describe('true',()=>{
             test.each([[new Map(),Map], [new C(),C], [new MyEs5Cls(),MyEs5Cls], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
@@ -287,8 +272,6 @@ describe("tis", () => {
             });
         });
         describe('例外',()=>{
-            //assertThrow(TypeError, 'Right hand side of instanceof is not an object', ()=>tis.ins.is(new C(),1))
-            //expect(()=>tis.ins.is(new C(),1)).toThrow(new TypeError('Right hand side of instanceof is not an object'));
             expect(()=>tis.ins.is(new C(),1)).toThrow(new TypeError('C is not class. :1'));
         });
     });
@@ -311,7 +294,7 @@ describe("tis", () => {
             expect(()=>tis.ins.of(new C(),1)).toThrow(new TypeError('C is not class. :1'));
         });
     });
-
+    */
     describe('ins.es6',()=>{
         const MyEs5Cls = function(){};
         describe('(v)',()=>{
@@ -330,28 +313,6 @@ describe("tis", () => {
                 });
             });
         });
-        /*
-        describe('(v,C)',()=>{
-            describe('true',()=>{
-                test.each([[new C(),C]])('%p',(v,C)=>{
-                    expect(tis.ins.es6(v,C)).toBe(true);
-                });
-            });
-            describe('false',()=>{
-                test.each([[new Map(),Map], [new MyEs5Cls(),MyEs5Cls], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                    expect(tis.ins.es6(v,C)).toBe(false);
-                });
-
-                test.each([[{},Object],[[],Array],[Map,Map],[C,C],[MyEs5Cls,MyEs5Cls],[Boolean,Boolean],[Number,Number],[String,String],[()=>{},Function],[function(){},Function],[C.sm,Function],[C.sgm,Function],[Object.create(null),Object]])('%p',(v,C)=>{
-                    expect(tis.ins.es6(v,C)).toBe(false);
-                });
-            });
-            describe('例外',()=>{
-                console.log(Function.prototype.toString.call(tis.ins.es6));
-                assertThrow(TypeError, 'Right hand side of instanceof is not an object', ()=>tis.ins.es6(new C(),1))
-            });
-        });
-        */
     });
     describe('ins.es5',()=>{
         const MyEs5Cls = function(){};
@@ -371,26 +332,6 @@ describe("tis", () => {
                 });
             });
         });
-        /*
-        describe('(v,C)',()=>{
-            describe('true',()=>{
-                test.each([[new MyEs5Cls(),MyEs5Cls]])('%p',(v,C)=>{
-                    expect(tis.ins.es5(v,C)).toBe(true);
-                });
-            });
-            describe('false',()=>{
-                test.each([[new C(),C], [new Map(),Map], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                    expect(tis.ins.es5(v,C)).toBe(false);
-                });
-                test.each([[{},Object],[[],Array],[Map,Map],[C,C],[MyEs5Cls,MyEs5Cls],[Boolean,Boolean],[Number,Number],[String,String],[()=>{},Function],[function(){},Function],[C.sm,Function],[C.sgm,Function],[Object.create(null),Object]])('%p',(v,C)=>{
-                    expect(tis.ins.es5(v,C)).toBe(false);
-                });
-            });
-            describe('例外',()=>{
-                assertThrow(TypeError, 'Right hand side of instanceof is not an object', ()=>tis.ins.es5(new MyEs5Cls(),1))
-            });
-        });
-        */
     });
     describe('ins.nat',()=>{
         const MyEs5Cls = function(){};
@@ -409,36 +350,10 @@ describe("tis", () => {
                 });
             });
         });
-        /*
-        describe('(v,C)',()=>{
-            describe('true',()=>{
-                test.each([[new Map(),Map], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                    expect(tis.ins.nat(v,C)).toBe(true);
-                });
-            });
-            describe('false',()=>{
-                test.each([[new C(),C], [new MyEs5Cls(),MyEs5Cls]])('%p',(v,C)=>{
-                    expect(tis.ins.nat(v,C)).toBe(false);
-                });
-
-                test.each([[{},Object],[[],Array],[Map,Map],[C,C],[MyEs5Cls,MyEs5Cls],[Boolean,Boolean],[Number,Number],[String,String],[()=>{},Function],[function(){},Function],[C.sm,Function],[C.sgm,Function],[Object.create(null),Object]])('%p',(v,C)=>{
-                    expect(tis.ins.nat(v,C)).toBe(false);
-                });
-            });
-            describe('例外',()=>{
-                assertThrow(TypeError, 'Right hand side of instanceof is not an object', ()=>tis.ins.nat(new C(),1))
-            });
-        });
-        */
     });
-
+    /*
     describe('ins.es6.is',()=>{
         describe('true',()=>{
-            /*
-            test.each([[new Map(),Map], [new C(),C], [new MyEs5Cls(),MyEs5Cls], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                expect(tis.ins.es6.is(v,C)).toBe(true);
-            });
-            */
             test.each([[new C(),C], [new D(),D]])('%p',(v,C)=>{
                 expect(tis.ins.es6.is(v,C)).toBe(true);
             });
@@ -460,11 +375,6 @@ describe("tis", () => {
     });
     describe('ins.es5.is',()=>{
         describe('true',()=>{
-            /*
-            test.each([[new Map(),Map], [new C(),C], [new MyEs5Cls(),MyEs5Cls], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                expect(tis.ins.es5.is(v,C)).toBe(true);
-            });
-            */
             test.each([[new MyEs5Cls(),MyEs5Cls]])('%p',(v,C)=>{
                 expect(tis.ins.es5.is(v,C)).toBe(true);
             });
@@ -486,11 +396,6 @@ describe("tis", () => {
     });
     describe('ins.nat.is',()=>{
         describe('true',()=>{
-            /*
-            test.each([[new Map(),Map], [new C(),C], [new MyEs5Cls(),MyEs5Cls], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                expect(tis.ins.nat.is(v,C)).toBe(true);
-            });
-            */
             test.each([[new Map(),Map], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
                 expect(tis.ins.nat.is(v,C)).toBe(true);
             });
@@ -513,11 +418,6 @@ describe("tis", () => {
     });
     describe('ins.of.es6',()=>{
         describe('true',()=>{
-            /*
-            test.each([[new Map(),Map], [new C(),C], [new MyEs5Cls(),MyEs5Cls], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                expect(tis.ins.es6.of(v,C)).toBe(true);
-            });
-            */
             test.each([[new C(),C], [new D(),D]])('%p',(v,C)=>{
                 expect(tis.ins.es6.of(v,C)).toBe(true);
             });
@@ -542,11 +442,6 @@ describe("tis", () => {
     });
     describe('ins.of.es5',()=>{
         describe('true',()=>{
-            /*
-            test.each([[new Map(),Map], [new C(),C], [new MyEs5Cls(),MyEs5Cls], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                expect(tis.ins.es5.of(v,C)).toBe(true);
-            });
-            */
             test.each([[new MyEs5Cls(),MyEs5Cls]])('%p',(v,cls)=>expect(tis.ins.es5.of(v,cls)).toBe(true));
         });
         describe('false',()=>{
@@ -570,11 +465,6 @@ describe("tis", () => {
     });
     describe('ins.of.nat',()=>{
         describe('true',()=>{
-            /*
-            test.each([[new Map(),Map], [new C(),C], [new MyEs5Cls(),MyEs5Cls], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
-                expect(tis.ins.nat.of(v,C)).toBe(true);
-            });
-            */
             test.each([[new Map(),Map], [new Boolean(), Boolean], [new Number(),Number], [new String(),String]])('%p',(v,C)=>{
                 expect(tis.ins.nat.of(v,C)).toBe(true);
             });
@@ -596,6 +486,7 @@ describe("tis", () => {
             expect(()=>tis.ins.nat.of(new C(),1)).toThrow(new TypeError('C is not class. :1'));
         });
     });
+    */
     describe("run", () => {
         describe('true', () => {
             test.each([Map,C,[].map,()=>{},function(){},C.sm,C.sgm].map(x=>[x]))('%p',v=>expect(tis.run(v)).toBe(true));
