@@ -62,6 +62,14 @@ describe("tis", () => {
             test.each([new Number(),null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.num(v)).toBe(false));
         });
     });
+    describe("inf", () => {
+        describe('true', () => {
+            test.each([Infinity,-Infinity].map(x=>[x]))('%p',v=>expect(tis.inf(v)).toBe(true));
+        });
+        describe('false', () => {
+            test.each([NaN,0.1,Number.EPSILON,Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,0,-1,Number(),Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.inf(v)).toBe(false));
+        });
+    });
     describe("fin", () => {
         describe('true', () => {
             test.each([0.1,Number.EPSILON,Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,0,-1,Number()].map(x=>[x]))('%p',v=>expect(tis.fin(v)).toBe(true));

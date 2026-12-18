@@ -39,6 +39,7 @@ const isIns = v => {
     return isRun(ctor) && ctor.prototype === proto;
 }
 'es6 es5 nat'.split(' ').map(n=>isIns[n]=v=>isIns(v) && isCls[n](v?.constructor));
+const isSafe = v => Number.MIN_SAFE_INTEGER<=v && v<=Number.MAX_SAFE_INTEGER;
 export const tis = {
     nun: v=>'und nul nan'.split(' ').some(n=>tis[n](v)),
     und: v=>undefined===v,
@@ -48,7 +49,7 @@ export const tis = {
     bln: v=>'boolean'===typeof v,
     num: isNum,
     inf: v=>[Infinity,-Infinity].includes(v),
-    fin: v=>Number.isFinite(v) && (v<=Number.MAX_SAFE_INTEGER && Number.MIN_SAFE_INTEGER<=v),
+    fin: v=>Number.isFinite(v) && isSafe(v),
     int: v=>Number.isSafeInteger(v),
     big: v=>'bigint'===typeof v,
     str: v=>'string'===typeof v,
@@ -64,6 +65,14 @@ export const tis = {
     cls: isCls,
     fn: isFn,
 };
+// undefined, null, NaN, [], Infinity, -Infinity, MAX+1, 0.1
+tis.un = v => tis.und(v) || tis.nul(v);
+tis.unn = v => tis.und(v) || tis.nul(v) || tis.nan(v);
+tis.unne = v => tis.unn(v) || tis.ary.emp(v);
+tis.unnei = v => tis.unne(v) || tis.inf(v);
+tis.unneiu = v => tis.unnei(v) || (tis.num(v) ? !isSafe(v) : false);
+tis.unneiuf = v => tis.unnei(v) ||(tis.num(v) ? !tis.ins(v) : false);
+// number部品組合せ
 tis.nan.inf = v=> tis.nan(v) || tis.inf(v);
 tis.nan.fin = v=> tis.nan(v) || tis.fin(v);
 tis.nan.int = v=> tis.nan(v) || tis.int(v);
