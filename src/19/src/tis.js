@@ -9,22 +9,12 @@ const fnNms = Object.freeze({
 const getFnNm = f => fnNms[f] ?? (() => { throw new TypeError(`Invalid f. Valid keys: ${Object.keys(fnNms)}`); })();
 const isFnType = (v,f)=>isRun(v) && (f ? v.constructor.name === `${getFnNm(f)}Function` : true);
 const isNum = v=>'number'===typeof v;
-/*
-const isCls = v => {
-    if (!isRun(v)) return false;
-    if (isFnType(v,'s')) return /^[A-Z]/.test(v.name); // functionなら先頭一字目が大文字ならクラスと判定
-    try { // 中身を実行させないために、ダミーのProxyを挟んでnewを試みる
-        const TargetProxy = new Proxy(v, { construct() { return {}; } });
-        new TargetProxy();
-        return true;
-    // Arrow functionやメソッド、ビルトインの一部(parseIntなど)はここでエラーになる
-    } catch (err) {return false;}
-}
-*/
 // ES6クラス or ES5擬似クラス（アロー関数やメソッドではないがfunction定義関数ではありえる）
 const isNewable = v => {try {Reflect.construct(String, [], v); return true; } catch {return false;}};
-const isCls = v => isRun(v) && isNewable(v) && /^[A-Z]/.test(v?.name);
-const isFn = v => isRun(v) && !isCls(v);
+// クラス判定には先頭一字が大文字であることが条件。ES6クラスであっても同じ。これはES5擬似クラス・トランスパイル対策。
+const isClLk = v => isNewable(v) && /^[A-Z]/.test(v?.name);
+const isCls = v => isRun(v) && isClLk(v);
+const isFn = v => isRun(v) && !isClLk(v);
 // isFn.s|g|a|ag(v) メソッド作成
 Object.keys(fnNms).map(n=>isFn[n]=v=>isFnType(v,n) && !isCls(v));
 const isNatCode = s => /\[native code\]/.test(s);
@@ -41,9 +31,13 @@ isCls.es6 = v => isEs6ClsCode(getCode(v));
 isCls.nat = v => isCls(v) && /\[native code\]/.test(getCode(v)); // isCls(v)がないとNative関数との区別不能になる
 const isEs5ClsCode = s => !(isEs6ClsCode(s) || isNatCode(s));
 isCls.es5 = v => isCls(v) && isEs5ClsCode(getCode(v));
-isCls.is  = (v,C)=>isCls(v) && v===C;
-isCls.of  = (v,C)=>isCls(v) && C.isPrototypeOf(v);
-isCls.sub = (v,C)=>isCls(v) && C.isPrototypeOf(v) && v!==C;
+const thC = C => {if(!isCls(C)){throw new TypeError(`C is not class. :${C}`)} return C;}
+//isCls.is  = (v,C)=>isCls(v) && v===C;
+//isCls.of  = (v,C)=>isCls(v) && C.isPrototypeOf(v);
+//isCls.sub = (v,C)=>isCls.of(v) && v!==C;
+isCls.is  = (v,C)=>thC(C) && v===C;
+isCls.of  = (v,C)=>thC(C) && C.isPrototypeOf(v);
+isCls.sub = (v,C)=>isCls.of(v,C) && v!==C;
 const isIns = v => {
     if (!isObj(v) || Array.isArray(v)) return false;
     const proto = Object.getPrototypeOf(v);
@@ -51,12 +45,15 @@ const isIns = v => {
     const ctor = proto.constructor;
     return isRun(ctor) && ctor.prototype === proto;
 }
-//isIns.is  = (v,C) => isIns(v) && (v instanceof C) && v.constructor===C;
 //isIns.of  = (v,C) => isIns(v) && (v instanceof C);
-//isIns.sub = (v,C) => isIns(v) && (v instanceof C) && v.constructor!==C;
-isIns.of  = (v,C) => isIns(v) && (v instanceof C);
+//isIns.is  = (v,C) => isIns.of(v,C) && v.constructor===C;
+//isIns.sub = (v,C) => isIns.of(v,C) && v.constructor!==C;
+
+//isIns.of  = (v,C) => isIns(v) && (v instanceof thC(C));
+isIns.of  = (v,C) => thC(C) && isIns(v) && (v instanceof C);
 isIns.is  = (v,C) => isIns.of(v,C) && v.constructor===C;
 isIns.sub = (v,C) => isIns.of(v,C) && v.constructor!==C;
+
 'es6 es5 nat'.split(' ').map(n=>isIns[n]=(v,C)=>isIns(v) && isCls[n](v?.constructor));
 for (let P of [isCls,isIns]) {
     for (let l of ['es6','es5','nat']) {
@@ -138,125 +135,104 @@ for (let s of ['s','u']) {
 }
 for (let a of ['big','int','fin']) {
     for (let b of ['pos','neg','nop','non']) {
-        tis[a][b] = v => tnu[a](v) && tnu[b](v);
+        tis[a][b] = v => tis[a](v) && tnu[b](v);
         for (let c of ['evn','odd']) {
-            tis[a][b]    = v => tnu[a](v) && tnu[b](v);
-            tis[a][b][c] = v => tnu[a](v) && tnu[b](v) && tnu[c](v);
+            tis[a][b]    = v => tis[a](v) && tnu[b](v);
+            tis[a][b][c] = v => tis[a](v) && tnu[b](v) && tnu[c](v);
         }
     }
     mkRng(tis[a]);
 }
-mkRng(tis.num);
+//mkRng(tis.num); // NaN,null,undefinedなどの非有限数が含まれている型は範囲指定にその値を使われるとバグるため禁止
 ['int','fin'].map(a=>mkRng(tis.inf[a]));
-function* getNestFns(obj, currentPath = '') {
-    for (const key of Object.keys(obj)) {
-        const fn = obj[key];
-        const path = currentPath ? `${currentPath}.${key}` : key;
-        if (typeof fn === 'function') {
-            yield {fn, path};
-            yield* getNestFns(fn, path);
+
+
+
+// Nullable API
+/*
+// トップレベルだけでなく全ネスト関数オブジェクトを対象にしたいのだが、どうしたらDRYに記述できる？
+for (let k of Object.keys(tis).filter(k=>'nul'!==k)) {
+    tis.nul[k] = (...a)=>tis.nul(...a) || tis[k](...a);
+}
+*/
+// 関数ツリーを再帰的に複製し、各ノードの関数を wrapper で包むヘルパー
+const mapFnTree = (source, wrapper, excludeKeys = []) => {
+    const clone = {};
+    for (const key of Object.keys(source)) {
+        if (excludeKeys.includes(key)) continue;
+        
+        const target = source[key];
+        if (typeof target === 'function') {
+            // 関数自体をラップ
+            const wrappedFn = (...args) => wrapper(target, ...args);
+            // 子プロパティがあれば再帰的にコピーして生やす
+            Object.assign(wrappedFn, mapFnTree(target, wrapper));
+            clone[key] = wrappedFn;
         }
     }
-}
-function getFn(obj, path) {
-    if (!path) return obj;
-    return path.split('.').reduce((acc, key) => acc?.[key], obj);
-}
-const fob = Object.freeze({
-    iter: getNestFns,
-    get: getFn,
-    set: (P,fn,path,mkFn) => {
-        for (let n of path.split('.')) {
-            P[n] = mkFn(P,fn,path);
-            P = P[n];
-        }
-    },
-});
-const tar = {
+    return clone;
+};
+// 1. tis.nul への生やし込み
+//Object.assign(tis.nul, mapFnTree(tis, (fn, v, ...a) => tis.nul(v) || fn(v, ...a), ['nul']));
+Object.assign(tis.nul, mapFnTree(tis, (fn, v, ...a) => fn(v, ...a) || tis.nul(v), ['nul']));
+
+//const th = l => {if(!(Number.isInteger(l) && 0<=l)){throw new TypeError(`Length should be an integer greater than or equal to 0.`)} return l;}
+const th = l => {if(!tis.int.non(l)){throw new TypeError(`l!=tis.int.non`)} return l;}
+export const tar = {
     emp: v=>0===v.length,
     one: v=>1===v.length,
     has: v=>0 < v.length,
-    rng: (v,a,b)=>rng.try(v.length,a,b),
+    mul: v=>1 < v.length,
+    evn: v=>0===(v.length%2),
+    odd: v=>0!==(v.length%2),
+    eq: (v,l)=>th(l)===v.length,
+    ne: (v,l)=>th(l)!==v.length,
+    gt: (v,l)=>th(l) < v.length,
+    lt: (v,l)=>v.length < th(l),
+    ge: (v,l)=>th(l)<=v.length,
+    le: (v,l)=>v.length <= th(l),
+    rng: (v,a,b)=>{
+        if (![a,b].every(x=>tis.int.non(x))) {throw new TypeError(`a,b!=tis.int.non`)}
+        return rng.try(v.length,a,b);
+    },
 }
+for (const k of Object.keys(tar)) {
+    const l = tar[k].length-1;
+    tis.ary[k] = mapFnTree(tis, (fn, v, ...a) => tis.ary(v) && tar[k](v, ...a.slice(0,l)) && v.every(x => fn(x, ...a.slice(l))), ['ary']);
+}
+
 /*
-for (let {fn,path} of fob.iter(tis)) {
-    if (tis.ary!==fn) {
-        for (let l of Object.keys(tar)) {
-            tis.ary[l] = v => tis.ary(v) && tar[l](v);
-            fob.set(tis.ary[l], fn, path, (P,fn,path)=>(...a)=>P(...a) && a[0].every(x=>fn(x,...a.slice(1))));
-        }
-    }
+for (const k of Object.keys(tar)) {
+    tis.ary[k] = mapFnTree(tis, (fn, v, ...a) => tis.ary(v) && tar[k](v, ...a.slice(0,tar[k].length-1)) && v.every(x => fn(x, ...a.slice(tar[k].length-1))), ['ary']);
 }
 */
-for (let l of Object.keys(tar)) {
-    tis.ary[l] = v => tis.ary(v) && tar[l](v);
-    for (let {fn,path} of fob.iter(tis)) {
-        if (tis.ary===fn) continue;
-        fob.set(tis.ary[l], fn, path, (P,fn,path)=>(...a)=>P(...a) && a[0].every(x=>fn(x,...a.slice(1))));
-    }
-}
-
-
-
 
 /*
-
-失礼しました。tis の全階層（中間ノードも含む）の関数を動的に生成するために fob.set を設計されたのですね。意図を完全に理解しました。
-その設計意図を活かしつつ、なぜタイムアウト（無限再帰）が起きているのかの真の原因と、全階層を生成したまま直す方法をお伝えします。
-
-タイムアウトの真の原因：ジェネレータの「リアルタイム走査」
-
-getNestFns がジェネレータ関数（function*）であるため、ループの途中で tis.ary に新しく生やした関数を、getNestFns 自身がリアルタイムで拾ってしまい、無限に深い階層を生成し続けています。
-javascript
-for (let {fn,path} of fob.iter(tis)) { // ← ここでジェネレータを回しながら…
-  if (tis.ary===fn) continue;
-  fob.set(tis.ary[l], ...); // ← tis.ary[l] の配下に新しいプロパティを追加している！
+for (const [name, check, argCount] of lenChecks) {
+    tis.ary[k] = mapFnTree(tis, (fn, v, ...args) => {
+        if (!tis.ary(v)) return false;
+        const lenArgs = args.slice(0, argCount);
+        const itemArgs = args.slice(argCount);
+        // emp の場合は length===0 なら要素チェックをスキップ（everyは空配列でtrueを返すためそのままでも可）
+        return check(v, ...lenArgs) && v.every(x => fn(x, ...itemArgs));
+    }, ['ary']);
 }
+*/
 
-コードは注意してご使用ください。
-1. fob.iter(tis) が tis.ary に到達する。
-2. if (tis.ary === fn) continue; で tis.ary 自体はスキップするが、ジェネレータ内の yield* getNestFns(tis.ary, 'ary') は実行される。
-3. その中で tis.ary.emp や、さっき追加したばかりの tis.ary.emp.str などを発見して yield する。
-4. するとループがそれを拾い、さらにその奥（tis.ary.emp.ary.emp.str...）を生成し、それをまたジェネレータが拾う……という無限増殖ループに陥っています。
-（ソースコード内のコメントアウトされていた最初の書き方でも同じ現象が起きます）
-
-解決策：fob.iter(tis) を先に配列化（スナップショット化）する
-
-tis.ary にプロパティを追加する前に、[...fob.iter(tis)] で元の tis の関数一覧を確定させてからループを回せば、無限増殖は止まります。
-javascript
-// 先に元の tis の全パスを配列として確定させる
-const tisEntries = [...fob.iter(tis)].filter(({path}) => path !== 'ary' && !path.startsWith('ary.'));
-
-for (let l of Object.keys(tar)) {
-  tis.ary[l] = v => tis.ary(v) && tar[l](v);
-  for (let {fn, path} of tisEntries) {
-    fob.set(
-      tis.ary[l], 
-      fn, 
-      path, 
-      (P, fn, path) => (...a) => P(...a) && a[0].every(x => fn(x, ...a.slice(1)))
-    );
-  }
+/*
+// トップレベルだけでなく全ネスト関数オブジェクトを対象にしたいのだが、どうしたらDRYに記述できる？
+for (let k of Object.keys(tis).filter(k=>'ary'!==k) {
+    tis.ary.emp[k] = (v,...a)=>tis.ary(v) && (0===v.length || v.every(x=>tis[k](x,...a)));
+    tis.ary.has[k] = (v,...a)=>tis.ary(v) &&  0 < v.length && v.every(x=>tis[k](x,...a)) ;
+    tis.ary.one[k] = (v,...a)=>tis.ary(v) &&  1===v.length && v.every(x=>tis[k](x,...a)) ;
+    tis.ary.mul[k] = (v,...a)=>tis.ary(v) &&  1 < v.length && v.every(x=>tis[k](x,...a)) ;
+    tis.ary.rng[k] = (v,...a)=>tis.ary(v) && rng.try(v.length,...a.slice(0,2)) && v.every(x=>tis[k](x,...a.slice(2))) ;
+    tis.ary.eq[k]  = (v,l,...a)=>tis.ary(v) && l===v.length && v.every(x=>tis[k](x,...a));
+    tis.ary.ne[k]  = (v,l,...a)=>tis.ary(v) && l!==v.length && v.every(x=>tis[k](x,...a));
+    tis.ary.gt[k]  = (v,l,...a)=>tis.ary(v) && l < v.length && v.every(x=>tis[k](x,...a));
+    tis.ary.ge[k]  = (v,l,...a)=>tis.ary(v) && l <= v.length && v.every(x=>tis[k](x,...a));
+    tis.ary.lt[k]  = (v,l,...a)=>tis.ary(v) && v.length < l && v.every(x=>tis[k](x,...a));
+    tis.ary.le[k]  = (v,l,...a)=>tis.ary(v) && v.length <= l && v.every(x=>tis[k](x,...a));
 }
-
-コードは注意してご使用ください。
-
-もう1つの注意点：fob.set の上書き時の挙動
-
-全階層を生成する場合、現在の fob.set のままだと、深い階層を処理するときに親階層の関数が「子階層の判定関数（fn）」で上書きされてしまいます。
-• 例：path = 'int.pos.evn' を処理するとき、n = 'int' の段階で tis.ary.emp.int の中身が tis.int ではなく tis.int.pos.evn の判定になってしまいます。
-これを防ぐには、fob.set 内で各階層のパス（currentPath）に対応する本来の関数（fob.get(tis, currentPath)）を使うか、「すでに P[n] が定義済みなら上書きしない」ようにします（tisEntries は親から順に出力されるため、親が最初にセットされた時点で正しい関数が入っています）。
-javascript
-set: (P, fn, path, mkFn) => {
-  for (let n of path.split('.')) {
-    if (!P[n]) { // まだ作られていない階層だけ作成する
-      P[n] = mkFn(P, fn, path);
-    }
-    P = P[n];
-  }
-},
-
-コードは注意してご使用ください。
-これなら、int → int.pos → int.pos.evn の順にすべての階層の関数が正しい判定ロジックで作られ、かつ上書きによる破壊も起きません。
-この修正（[...fob.iter(tis)] での事前取得と、if (!P[n]) のガード）を適用してテストを再実行してみていただけますか？もし別のエラーや期待と違う挙動が出た場合は、その内容をお知らせください。
+// tis.ary.rng.cls.es6.is(v,2,5,MyCls);
 */
