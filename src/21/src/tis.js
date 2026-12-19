@@ -65,6 +65,72 @@ export const tis = {
     cls: isCls,
     fn: isFn,
 };
+const tri = Object.freeze({E:0,G:1,L:-1});
+const rng = Object.freeze({
+    three: (v,a,b) => {
+        const min = a < b ? a : b;
+        const max = a < b ? b : a;
+        return a===b ? -2 : v<min ? -1 : max<v ? 1 : 0;
+    },
+    is: (...a) => 0===rng.three(...a),
+    try: (...a) => {
+        const r = rng.three(...a);
+        if (-2===r) {throw TypeError(`min===max`)}
+        if (-1===r) {throw RangeError(`v<min`)}
+        if ( 1===r) {throw RangeError(`max<v`)}
+        return true;
+    },
+});
+const tnu = {
+    pos: v=>0<v,
+    neg: v=>v<0,
+    nop: v=>v<=0,
+    non: v=>0<=v,
+    evn: v=>0===(v%2),
+    odd: v=>0!==(v%2),
+}
+const tbi = {
+    pos: v=>0n<v,
+    neg: v=>v<0n,
+    nop: v=>v<=0n,
+    non: v=>0n<=v,
+    evn: v=>0n===(v%2n),
+    odd: v=>0n!==(v%2n),
+}
+const p2 = (v, bit, signed) => {
+    rng.try(bit, 1, 53);
+    const b = signed ? bit - 1 : bit;
+    const half = 2 ** (b - 1);
+    const max = (half - 1) + half;
+    const min = signed ? -half : 0;
+    return rng.try(v, min, max);
+};
+const p2b = (v, bit, signed) => {
+    rng.try(bit, 64, 4096);
+    const b = signed ? bit - 1 : bit;
+    const half = 2n ** (b - 1);
+    const max = (half - 1n) + half;
+    const min = signed ? -half : 0n;
+    return rng.try(v, min, max);
+};
+
+for (let s of ['s','u']) {
+    for (let b of [8,16,32]) {
+        tis.int[`${s}${b}`] = v => p2(v,b,'s'===s);
+    }
+}
+for (let a of ['int','fin']) {
+    for (let b of ['pos','neg','nop','non','evn','odd']) {
+        tis[a][b] = v => tis[a](v) && tnu[b](v);
+        tis.big[b] = v => tis.big(v) && tbi[b](v);
+        if (['evn','odd'].includes(b)) {
+            for (let c of ['evn','odd']) {
+                tis[a][b][c] = v => tis[a](v) && tnu[b](v) && tnu[c](v);
+                tis.big[b][c] = v => tis.big(v) && tnu[b](v) && tnu[c](v);
+            }
+        }
+    }
+}
 /*
 // undefined, null, NaN, [], Infinity, -Infinity, MAX+1, 0.1
 tis.un = v => tis.und(v) || tis.nul(v);
