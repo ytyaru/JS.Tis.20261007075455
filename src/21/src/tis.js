@@ -58,6 +58,8 @@ export const tis = {
     ref: v=>isObj(v) || isRun(v),
     obj: isObj,
     ary: v => Array.isArray(v),
+//    ary: (v,it) => Array.isArray(v) && (tis.fn(it) ? v.every(x=>it(x)) : true),
+//    ary: (v,it) => Array.isArray(v) && (tis.und(it) ? true : tis.fn(it) ? v.every(x=>it(x)) : (v=>{throw new TypeError(`'it' is not Function`)})),
     pob: v=>isObj(v) && Object.prototype===Object.getPrototypeOf(v), // Plain Object
     nob: v=>isObj(v) && null===Object.getPrototypeOf(v),             // None Prototype Object
     ins: isIns,
@@ -65,7 +67,11 @@ export const tis = {
     cls: isCls,
     fn: isFn,
 };
-const tri = Object.freeze({E:0,G:1,L:-1});
+tis.ary.emp = (...a) => tis.ary(...a) && 0===v.length;
+tis.ary.one = (...a) => tis.ary(...a) && 1===v.length;
+tis.ary.has = (...a) => tis.ary(...a) && 0 < v.length;
+tis.ary.mul = (...a) => tis.ary(...a) && 1 < v.length;
+//const tri = Object.freeze({E:0,G:1,L:-1});
 const rng = Object.freeze({
     three: (v,a,b) => {
         const min = a < b ? a : b;
