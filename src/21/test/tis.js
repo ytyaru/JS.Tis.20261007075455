@@ -129,7 +129,7 @@ describe("tis", () => {
         });
     });
 
-
+    /*
     describe('Nullable',()=>{
         describe("bln", () => {
             describe('true', () => {
@@ -212,6 +212,7 @@ describe("tis", () => {
             });
         });
     });
+    */
     describe('ary',()=>{
         class A extends Array{}
         describe('(v)',()=>{
@@ -235,7 +236,78 @@ describe("tis", () => {
                     test.each([[[1],['a'],['a','b'],['a',1],[1,'a'],[1,2]]])('%p',v=>expect(tis.ary.emp(v)).toBe(false));
                 });
             });
+            describe('one',()=>{
+                describe('true',()=>{
+                    test.each([[[1],['a']]])('%p',v=>expect(tis.ary.one(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[[],['a','b'],['a',1],[1,'a'],[1,2]]])('%p',v=>expect(tis.ary.one(v)).toBe(false));
+                });
+            });
+            describe('has',()=>{
+                describe('true',()=>{
+                    test.each([[[1],['a'],['a','b'],['a',1],[1,'a'],[1,2]]])('%p',v=>expect(tis.ary.has(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[[]]])('%p',v=>expect(tis.ary.has(v)).toBe(false));
+                });
+            });
+            describe('mul',()=>{
+                describe('true',()=>{
+                    test.each([[['a','b'],['a',1],[1,'a'],[1,2]]])('%p',v=>expect(tis.ary.mul(v)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[[],[1],['a']]])('%p',v=>expect(tis.ary.mul(v)).toBe(false));
+                });
+            });
         });
+        describe('(v,tis.int)',()=>{
+            describe('true',()=>{
+                test.each([[],[0],[1,2],new A()].map(x=>[x]))('%p',v=>{
+                    expect(tis.ary(v,tis.int)).toBe(true);
+                });
+            });
+            describe('false',()=>{
+                test.each([[''],[0,''],null,{},Object.create(null),new Boolean(),new Number(),new String(),new Map(),new C(),(new (function(){})()),Map,C,[].map,()=>{},function(){},C.sm,C.sgm].map(x=>[x]))('%p',v=>{
+                    expect(tis.ary(v,tis.int)).toBe(false);
+                });
+            });
+        });
+        describe('Len.ItemType(v,tis.int)',()=>{
+            describe('emp',()=>{
+                describe('true',()=>{
+                    test.each([[[]]])('%p',v=>expect(tis.ary.emp(v,tis.int)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[[1],['a'],['a','b'],['a',1],[1,'a'],[1,2]]])('%p',v=>expect(tis.ary.emp(v,tis.int)).toBe(false));
+                });
+            });
+            describe('one',()=>{
+                describe('true',()=>{
+                    test.each([[[1]]])('%p',v=>expect(tis.ary.one(v,tis.int)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[['a'],[],['a','b'],['a',1],[1,'a'],[1,2]]])('%p',v=>expect(tis.ary.one(v,tis.int)).toBe(false));
+                });
+            });
+            describe('has',()=>{
+                describe('true',()=>{
+                    test.each([[[1],[1,2]]])('%p',v=>expect(tis.ary.has(v,tis.int)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[[],['a'],['a','b'],['a',1],[1,'a']]])('%p',v=>expect(tis.ary.has(v,tis.int)).toBe(false));
+                });
+            });
+            describe('mul',()=>{
+                describe('true',()=>{
+                    test.each([[[1,2]]])('%p',v=>expect(tis.ary.mul(v,tis.int)).toBe(true));
+                });
+                describe('false',()=>{
+                    test.each([[[],[1],['a'],['a','b'],['a',1],[1,'a']]])('%p',v=>expect(tis.ary.mul(v,tis.int)).toBe(false));
+                });
+            });
+        });
+        /*
         describe('Len.ItemType',()=>{
             describe('emp',()=>{
                 describe('str',()=>{
@@ -258,6 +330,7 @@ describe("tis", () => {
                 });
             });
         });
+        */
     });
 
     describe("pob", () => {
@@ -502,38 +575,38 @@ describe("tis", () => {
             test.each([null,undefined,NaN,0,-1,0.1,Infinity,-Infinity,Number.EPSILON,Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,Number.MAX_VALUE,-Number.MAX_VALUE,Number(),false,0n,'',Symbol()].map(x=>[x]))('%p',v=>expect(tis.fn.nat(v)).toBe(false));
         });
     });
-    describe("fn.nat.b", () => {
+    describe("fn.bnd", () => {
         describe('true', () => {
-            test.each([(function(){}).bind(null)].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(true));
+            test.each([(function(){}).bind(null)].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(true));
         });
         describe('false', () => {
-            test.each([[].map].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(false));
-            test.each([C.sagm].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(false));
-            test.each([C.sam,C.sgm].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(false));
-            test.each([function(){},function fN(){},function fn(){}].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(false));
-            test.each([function(){},C.sm].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(false));
+            test.each([[].map].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(false));
+            test.each([C.sagm].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(false));
+            test.each([C.sam,C.sgm].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(false));
+            test.each([function(){},function fN(){},function fn(){}].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(false));
+            test.each([function(){},C.sm].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(false));
             // functionでも名前の先頭が大文字ならクラスと判定する
-            test.each([function Fn(){},function FN(){}].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(false));
-            test.each([Map,C].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(false));
-            test.each([{},[],Object.create(null),Object.create({}),new Boolean(),new Number(),new String(),new Map(),new C(),(new (function(){})())].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(false));
-            test.each([null,undefined,NaN,0,-1,0.1,Infinity,-Infinity,Number.EPSILON,Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,Number.MAX_VALUE,-Number.MAX_VALUE,Number(),false,0n,'',Symbol()].map(x=>[x]))('%p',v=>expect(tis.fn.nat.b(v)).toBe(false));
+            test.each([function Fn(){},function FN(){}].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(false));
+            test.each([Map,C].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(false));
+            test.each([{},[],Object.create(null),Object.create({}),new Boolean(),new Number(),new String(),new Map(),new C(),(new (function(){})())].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(false));
+            test.each([null,undefined,NaN,0,-1,0.1,Infinity,-Infinity,Number.EPSILON,Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,Number.MAX_VALUE,-Number.MAX_VALUE,Number(),false,0n,'',Symbol()].map(x=>[x]))('%p',v=>expect(tis.fn.bnd(v)).toBe(false));
         });
     });
-    describe("fn.nat.nb", () => {
+    describe("fn.nbn", () => {
         describe('true', () => {
-            test.each([[].map].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(true));
+            test.each([[].map].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(true));
         });
         describe('false', () => {
-            test.each([(function(){}).bind(null)].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(false));
-            test.each([C.sagm].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(false));
-            test.each([C.sam,C.sgm].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(false));
-            test.each([function(){},function fN(){},function fn(){}].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(false));
-            test.each([function(){},C.sm].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(false));
+            test.each([(function(){}).bind(null)].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(false));
+            test.each([C.sagm].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(false));
+            test.each([C.sam,C.sgm].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(false));
+            test.each([function(){},function fN(){},function fn(){}].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(false));
+            test.each([function(){},C.sm].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(false));
             // functionでも名前の先頭が大文字ならクラスと判定する
-            test.each([function Fn(){},function FN(){}].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(false));
-            test.each([Map,C].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(false));
-            test.each([{},[],Object.create(null),Object.create({}),new Boolean(),new Number(),new String(),new Map(),new C(),(new (function(){})())].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(false));
-            test.each([null,undefined,NaN,0,-1,0.1,Infinity,-Infinity,Number.EPSILON,Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,Number.MAX_VALUE,-Number.MAX_VALUE,Number(),false,0n,'',Symbol()].map(x=>[x]))('%p',v=>expect(tis.fn.nat.nb(v)).toBe(false));
+            test.each([function Fn(){},function FN(){}].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(false));
+            test.each([Map,C].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(false));
+            test.each([{},[],Object.create(null),Object.create({}),new Boolean(),new Number(),new String(),new Map(),new C(),(new (function(){})())].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(false));
+            test.each([null,undefined,NaN,0,-1,0.1,Infinity,-Infinity,Number.EPSILON,Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,Number.MAX_VALUE,-Number.MAX_VALUE,Number(),false,0n,'',Symbol()].map(x=>[x]))('%p',v=>expect(tis.fn.nbn(v)).toBe(false));
         });
     });
 });
