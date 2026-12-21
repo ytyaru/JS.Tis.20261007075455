@@ -20,8 +20,6 @@ Object.keys(fnNms).map(n=>isFn[n]=v=>isFnType(v,n) && !isCls(v));
 const isNatCode = s => /\[native code\]/.test(s);
 isFn.nat = v => isFn(v) && isNatCode(getCode(v));
 const isBnd = v => v.name.startsWith('bound ') && !v.hasOwnProperty('prototype');
-//isFn.nat.b  = v => isFn.nat(v) &&  isBnd(v); // bound
-//isFn.nat.nb = v => isFn.nat(v) && !isBnd(v); // not bound
 isFn.bnd = v => isFn.nat(v) &&  isBnd(v); // bound
 isFn.nbn = v => isFn.nat(v) && !isBnd(v); // not bound native
 
@@ -43,6 +41,7 @@ const isIns = v => {
 }
 'es6 es5 nat'.split(' ').map(n=>isIns[n]=v=>isIns(v) && isCls[n](v?.constructor));
 const isSafe = v => Number.MIN_SAFE_INTEGER<=v && v<=Number.MAX_SAFE_INTEGER;
+//const isUns = v => v<Number.MIN_SAFE_INTEGER || Number.MAX_SAFE_INTEGER<v;
 export const tis = {
     nun: v=>'und nul nan'.split(' ').some(n=>tis[n](v)),
     und: v=>undefined===v,
@@ -53,6 +52,7 @@ export const tis = {
     num: isNum,
     inf: v=>[Infinity,-Infinity].includes(v),
     fin: v=>Number.isFinite(v) && isSafe(v),
+//    fin: v=>Number.isFinite(v) && !isUns(v),
     int: v=>Number.isSafeInteger(v),
     big: v=>'bigint'===typeof v,
     str: v=>'string'===typeof v,
@@ -74,9 +74,9 @@ tis.ary.emp = (v,...a) => tis.ary(v,...a) && 0===v.length;
 tis.ary.one = (v,...a) => tis.ary(v,...a) && 1===v.length;
 tis.ary.has = (v,...a) => tis.ary(v,...a) && 0 < v.length;
 tis.ary.mul = (v,...a) => tis.ary(v,...a) && 1 < v.length;
-//const tri = Object.freeze({E:0,G:1,L:-1});
 const rng = Object.freeze({
     three: (v,a,b) => {
+//        if (![v,a,b].some(x=>['int','fin','big'].some(n=>tis[n](x)))) {throw new TypeError(`Not v,a,b is int/fin/big`)}
         const min = a < b ? a : b;
         const max = a < b ? b : a;
         return a===b ? -2 : v<min ? -1 : max<v ? 1 : 0;
@@ -114,17 +114,6 @@ const p2 = (v, bit, signed) => {
     const min = signed ? -half : 0;
     return rng.try(v, min, max);
 };
-/*
-const p2b = (v, bit, signed) => {
-    rng.try(bit, 64, 4096);
-    const b = BigInt(bit - (signed ? 1 : 0));
-    
-    const half = 2n ** (b - 1n);
-    const max = (half - 1n) + half;
-    const min = signed ? -half : 0n;
-    return rng.try(v, min, max);
-};
-*/
 const p2b = (v, bit, signed) => {
   rng.try(bit, 64, 4096);
   const b = BigInt(bit);
@@ -146,125 +135,18 @@ const setNB2 = (P,E,b,c) => P[b] = v => P(v) && E[b](v) && E[c](v);
 for (let a of ['int','fin']) {
     for (let b of Object.keys(tnu)) {
         setNB1(tis[a],tnu,b);
-//        tis[a][b] = v => tis[a](v) && tnu[b](v);
         if (['evn','odd'].includes(b)) {
             for (let c of ['evn','odd']) {
                 setNB2(tis[a],tnu,b,c);
-//                tis[a][b][c] = v => tis[a](v) && tnu[b](v) && tnu[c](v);
             }
         }
     }
 }
 for (let b of Object.keys(tnu)) {
-//    tis.big[b] = v => tis.big(v) && tbi[b](v);
     setNB1(tis.big,tbi,b);
     if (['evn','odd'].includes(b)) {
         for (let c of ['evn','odd']) {
-//            tis.big[b][c] = v => tis.big(v) && tnu[b](v) && tnu[c](v);
             setNB2(tis.big,tbi,b,c);
         }
     }
 }
-/*
-for (let a of ['int','fin']) {
-    for (let b of ['pos','neg','nop','non','evn','odd']) {
-        tis[a][b] = v => tis[a](v) && tnu[b](v);
-        tis.big[b] = v => tis.big(v) && tbi[b](v);
-        if (['evn','odd'].includes(b)) {
-            for (let c of ['evn','odd']) {
-                tis[a][b][c] = v => tis[a](v) && tnu[b](v) && tnu[c](v);
-                tis.big[b][c] = v => tis.big(v) && tnu[b](v) && tnu[c](v);
-            }
-        }
-    }
-}
-*/
-/*
-// undefined, null, NaN, [], Infinity, -Infinity, MAX+1, 0.1
-tis.un = v => tis.und(v) || tis.nul(v);
-tis.unn = v => tis.und(v) || tis.nul(v) || tis.nan(v);
-tis.unne = v => tis.unn(v) || tis.ary.emp(v);
-tis.unnei = v => tis.unne(v) || tis.inf(v);
-tis.unneiu = v => tis.unnei(v) || (tis.num(v) ? !isSafe(v) : false);
-tis.unneiuf = v => tis.unnei(v) ||(tis.num(v) ? !tis.ins(v) : false);
-// number部品組合せ
-tis.nan.inf = v=> tis.nan(v) || tis.inf(v);
-tis.nan.fin = v=> tis.nan(v) || tis.fin(v);
-tis.nan.int = v=> tis.nan(v) || tis.int(v);
-tis.nan.inf.int = v=> tis.nan(v) || tis.inf(v) || tis.int(v);
-tis.inf.int = v=> tis.inf(v) || tis.int(v);
-tis.inf.fin = v=> tis.inf(v) || tis.fin(v);
-const tnu = {
-    pos: v=>0<v,
-    neg: v=>v<0,
-    nop: v=>v<=0,
-    non: v=>0<=v,
-    evn: v=>0===(v%2),
-    odd: v=>0!==(v%2),
-}
-const p2 = (v, bit, signed) => {
-    rng.try(bit, 1, 53);
-    const b = signed ? bit - 1 : bit;
-    const half = 2 ** (b - 1);
-    const max = (half - 1) + half;
-    const min = signed ? -half : 0;
-    return rng.try(v, min, max);
-};
-for (let s of ['s','u']) {
-    for (let b of [8,16,32]) {
-        tis.int[`${s}${b}`] = v => p2(v,b,'s'===s);
-    }
-}
-for (let a of ['big','int','fin']) {
-    for (let b of ['pos','neg','nop','non']) {
-        tis[a][b] = v => tis[a](v) && tnu[b](v);
-        for (let c of ['evn','odd']) {
-            tis[a][b]    = v => tis[a](v) && tnu[b](v);
-            tis[a][b][c] = v => tis[a](v) && tnu[b](v) && tnu[c](v);
-        }
-    }
-}
-const buildFnTree = (rootFn, source, wrapper, excludeKeys = []) => {
-    for (const key of Object.keys(source)) {
-        if (excludeKeys.includes(key)) continue;
-        const target = source[key];
-        if (typeof target === 'function') {
-            const wrappedFn = (...args) => wrapper(target, ...args);
-            buildFnTree(wrappedFn, target, wrapper);
-            rootFn[key] = wrappedFn;
-        }
-    }
-    return rootFn;
-};
-
-// Nullable型 (tis.nul 自身をルート関数として全ネストを生やす)
-buildFnTree(tis.nul, tis, (fn, v, ...a) => tis.nul(v) || fn(v), ['nul']);
-
-// Array詳細型（要素数＋要素型）
-const tar = {
-    emp: v=>0===v.length,
-    one: v=>1===v.length,
-    has: v=>0 < v.length,
-    mul: v=>1 < v.length,
-    evn: v=>0===(v.length%2),
-    odd: v=>0!==(v.length%2),
-}
-for (const k of Object.keys(tar)) {
-    const l = tar[k].length - 1;
-    tis.ary[k] = buildFnTree(
-        (v, ...a) => tis.ary(v) && tar[k](v, ...a),
-        tis,
-//        (fn, v, ...a) => tis.ary(v) && tar[k](v, ...a.slice(0, l)) && v.every(x => fn(x, ...a.slice(l))),
-        'emp'===k
-            ? (fn, v, ...a) => tis.ary(v) && (tar[k](v) || v.every(x => fn(x)))
-            : (fn, v, ...a) => tis.ary(v) &&  tar[k](v) && v.every(x => fn(x)),
-        ['ary']
-    );
-}
-
-// Nullable型にArray詳細型を生やす
-buildFnTree(tis.nul.ary, tis.ary, (fn, v, ...a) => tis.nul(v) || fn(v));
-//buildFnTree(tis.nul.ary, tis.ary, (fn, v, ...a) => fn(v, ...a) || tis.nul(v));
-
-// tis.null.ary.emp.cls.es6(v)
-*/
