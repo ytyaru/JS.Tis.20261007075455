@@ -155,13 +155,13 @@ for (let s of ['s','u']) {
     }
 }
 const setNB1 = (P,E,b) => P[b] = v => P(v) && E[b](v);
-const setNB2 = (P,E,b,c) => P[b] = v => P(v) && E[b](v) && E[c](v);
+const setNB2 = (P,E,b,c) => P[c] = v => P(v) && E[b](v) && E[c](v);
 for (let a of ['int','fin']) {
     for (let b of Object.keys(tnu)) {
         setNB1(tis[a],tnu,b);
-        if (['evn','odd'].includes(b)) {
+        if (!['evn','odd'].includes(b)) {
             for (let c of ['evn','odd']) {
-                setNB2(tis[a],tnu,b,c);
+                setNB2(tis[a][b],tnu,b,c);
             }
         }
     }
