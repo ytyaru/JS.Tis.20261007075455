@@ -297,6 +297,22 @@ describe("tis", () => {
             describe('false', () => {
                 test.each([0n,-1n,null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.big.pos(v)).toBe(false));
             });
+            describe('evn',()=>{
+                describe('true', () => {
+                    test.each([2n].map(x=>[x]))('%p',v=>expect(tis.big.pos.evn(v)).toBe(true));
+                });
+                describe('false', () => {
+                    test.each([0n,1n,-1n,-2n,0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.big.pos.evn(v)).toBe(false));
+                });
+            });
+            describe('odd',()=>{
+                describe('true', () => {
+                    test.each([1n,BigInt(Number.MAX_SAFE_INTEGER)+2n].map(x=>[x]))('%p',v=>expect(tis.big.pos.odd(v)).toBe(true));
+                });
+                describe('false', () => {
+                    test.each([0,-1,Number(),2,-2,0.1,Number.MIN_SAFE_INTEGER,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.big.pos.odd(v)).toBe(false));
+                });
+            });
         });
         describe('nop',()=>{
             describe('true', () => {

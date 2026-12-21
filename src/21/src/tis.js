@@ -168,9 +168,9 @@ for (let a of ['int','fin']) {
 }
 for (let b of Object.keys(tnu)) {
     setNB1(tis.big,tbi,b);
-    if (['evn','odd'].includes(b)) {
+    if (!['evn','odd'].includes(b)) {
         for (let c of ['evn','odd']) {
-            setNB2(tis.big,tbi,b,c);
+            setNB2(tis.big[b],tbi,b,c);
         }
     }
 }

@@ -28,8 +28,8 @@ Object.keys(fnNms).map((n) => isFn[n] = (v) => isFnType(v, n) && !isCls(v));
 var isNatCode = (s) => /\[native code\]/.test(s);
 isFn.nat = (v) => isFn(v) && isNatCode(getCode(v));
 var isBnd = (v) => v.name.startsWith("bound ") && !v.hasOwnProperty("prototype");
-isFn.nat.b = (v) => isFn.nat(v) && isBnd(v);
-isFn.nat.nb = (v) => isFn.nat(v) && !isBnd(v);
+isFn.bnd = (v) => isFn.nat(v) && isBnd(v);
+isFn.nbn = (v) => isFn.nat(v) && !isBnd(v);
 var getCode = (v) => isRun(v) ? Function.prototype.toString.call(v).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "").trim().replace(/(["'`])(?:(?!\1)[^\\]|\\.)*?\1/g, '""').replace(/\/([^\/\n\\]|\\.)+\/[gimsuy]*/g, "//") : "";
 var isEs6ClsCode = (s) => /^\s*class\b/.test(s);
 isCls.es6 = (v) => isEs6ClsCode(getCode(v));
@@ -62,7 +62,9 @@ var tis = {
   sym: (v) => typeof v === "symbol",
   ref: (v) => isObj(v) || isRun(v),
   obj: isObj,
-  ary: (v) => Array.isArray(v),
+  ary: (v, it) => Array.isArray(v) && (tis.und(it) ? true : tis.fn(it) ? v.every((x) => it(x)) : (v) => {
+    throw new TypeError(`'it' is not Function`);
+  }),
   pob: (v) => isObj(v) && Object.prototype === Object.getPrototypeOf(v),
   nob: (v) => isObj(v) && Object.getPrototypeOf(v) === null,
   ins: isIns,
@@ -70,6 +72,114 @@ var tis = {
   cls: isCls,
   fn: isFn
 };
+var tar = {
+  emp: (v) => v.length === 0,
+  one: (v) => v.length === 1,
+  has: (v) => 0 < v.length,
+  mul: (v) => 1 < v.length
+};
+for (let n of ["str", "ary"]) {
+  for (let m of Object.keys(tar)) {
+    tis[n][m] = (v, ...a) => tis[n](v, ...a) && tar[m](v);
+  }
+}
+var rng = Object.freeze({
+  three: (...args) => {
+    if (args.length !== 3) {
+      throw new TypeError(`Expected 3 arguments.`);
+    }
+    const [v, a, b] = args;
+    const min = a < b ? a : b;
+    const max = a < b ? b : a;
+    return a === b ? -2 : v < min ? -1 : max < v ? 1 : 0;
+  },
+  is: (...a) => {
+    const r = rng.three(...a);
+    return r === 0 ? true : r === -2 ? () => {
+      throw TypeError(`min===max`);
+    } : false;
+  },
+  try: (...a) => {
+    const r = rng.three(...a);
+    if (r === -2) {
+      throw TypeError(`min===max`);
+    }
+    if (r === -1) {
+      throw RangeError(`v<min`);
+    }
+    if (r === 1) {
+      throw RangeError(`max<v`);
+    }
+    return true;
+  }
+});
+var tnu = {
+  pos: (v) => 0 < v,
+  neg: (v) => v < 0,
+  nop: (v) => v <= 0,
+  non: (v) => 0 <= v,
+  evn: (v) => v % 2 === 0,
+  odd: (v) => v % 2 !== 0
+};
+var tbi = {
+  pos: (v) => 0n < v,
+  neg: (v) => v < 0n,
+  nop: (v) => v <= 0n,
+  non: (v) => 0n <= v,
+  evn: (v) => v % 2n === 0n,
+  odd: (v) => v % 2n !== 0n
+};
+var p2 = (v, bit, signed) => {
+  rng.try(bit, 1, 53);
+  const half = 2 ** (bit - 1);
+  const max = half - 1 + (signed ? 0 : half);
+  const min = signed ? -half : 0;
+  return rng.is(v, min, max);
+};
+var p2b = (v, bit, signed) => {
+  rng.try(bit, 64, 4096);
+  const b = BigInt(bit);
+  const limit = 1n << (signed ? b - 1n : b);
+  const min = signed ? -limit : 0n;
+  const max = limit - 1n;
+  return rng.is(v, min, max);
+};
+for (let s of ["s", "u"]) {
+  for (let b of [8, 16, 32]) {
+    tis.int[`${s}${b}`] = (v) => tis.int(v) && p2(v, b, s === "s");
+  }
+  for (let b of [64, 128, 256, 512, 1024]) {
+    tis.big[`${s}${b}`] = (v) => tis.big(v) && p2b(v, b, s === "s");
+  }
+}
+var setNB1 = (P, E, b) => P[b] = (v) => P(v) && E[b](v);
+var setNB2 = (P, E, b, c) => P[c] = (v) => P(v) && E[b](v) && E[c](v);
+for (let a of ["int", "fin"]) {
+  for (let b of Object.keys(tnu)) {
+    setNB1(tis[a], tnu, b);
+    if (!["evn", "odd"].includes(b)) {
+      for (let c of ["evn", "odd"]) {
+        setNB2(tis[a][b], tnu, b, c);
+      }
+    }
+  }
+}
+for (let b of Object.keys(tnu)) {
+  setNB1(tis.big, tbi, b);
+  if (!["evn", "odd"].includes(b)) {
+    for (let c of ["evn", "odd"]) {
+      setNB2(tis.big[b], tbi, b, c);
+    }
+  }
+}
+for (let n of ["int", "fin", "big"]) {
+  tis[n].rng = (...a) => {
+    if (!a.every((x) => tis[n](x))) {
+      throw new TypeError(`The types of arguments v, a, and b should be standardized to ${n}.`);
+    }
+    return rng.tree(...a);
+  };
+}
 
 // src/tow.js
 function createTowFunction(validator, currentPath) {

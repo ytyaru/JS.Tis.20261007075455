@@ -21,8 +21,9 @@ Object.keys(fnNms).map(n=>isFn[n]=v=>isFnType(v,n) && !isCls(v));
 const isNatCode = s => /\[native code\]/.test(s);
 isFn.nat = v => isFn(v) && isNatCode(getCode(v));
 const isBnd = v => v.name.startsWith('bound ') && !v.hasOwnProperty('prototype');
-isFn.nat.b  = v => isFn.nat(v) &&  isBnd(v); // bound
-isFn.nat.nb = v => isFn.nat(v) && !isBnd(v); // not bound
+isFn.bnd = v => isFn.nat(v) &&  isBnd(v); // bound
+isFn.nbn = v => isFn.nat(v) && !isBnd(v); // not bound native
+
 const getCode = v => isRun(v) ? Function.prototype.toString.call(v)
     .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').trim() // コメント削除
     .replace(/(["'`])(?:(?!\1)[^\\]|\\.)*?\1/g, '""') // 文字列リテラル（'' , "" , ``）を空文字に置換
@@ -41,6 +42,7 @@ const isIns = v => {
 }
 'es6 es5 nat'.split(' ').map(n=>isIns[n]=v=>isIns(v) && isCls[n](v?.constructor));
 const isSafe = v => Number.MIN_SAFE_INTEGER<=v && v<=Number.MAX_SAFE_INTEGER;
+//const isUns = v => v<Number.MIN_SAFE_INTEGER || Number.MAX_SAFE_INTEGER<v;
 const tis = {
     nun: v=>'und nul nan'.split(' ').some(n=>tis[n](v)),
     und: v=>undefined===v,
@@ -51,6 +53,7 @@ const tis = {
     num: isNum,
     inf: v=>[Infinity,-Infinity].includes(v),
     fin: v=>Number.isFinite(v) && isSafe(v),
+//    fin: v=>Number.isFinite(v) && !isUns(v),
     int: v=>Number.isSafeInteger(v),
     big: v=>'bigint'===typeof v,
     str: v=>'string'===typeof v,
@@ -58,7 +61,9 @@ const tis = {
 
     ref: v=>isObj(v) || isRun(v),
     obj: isObj,
-    ary: v => Array.isArray(v),
+//    ary: v => Array.isArray(v),
+//    ary: (v,it) => Array.isArray(v) && (tis.fn(it) ? v.every(x=>it(x)) : true),
+    ary: (v,it) => Array.isArray(v) && (tis.und(it) ? true : tis.fn(it) ? v.every(x=>it(x)) : (v=>{throw new TypeError(`'it' is not Function`)})),
     pob: v=>isObj(v) && Object.prototype===Object.getPrototypeOf(v), // Plain Object
     nob: v=>isObj(v) && null===Object.getPrototypeOf(v),             // None Prototype Object
     ins: isIns,
@@ -66,21 +71,40 @@ const tis = {
     cls: isCls,
     fn: isFn,
 };
-/*
-// undefined, null, NaN, [], Infinity, -Infinity, MAX+1, 0.1
-tis.un = v => tis.und(v) || tis.nul(v);
-tis.unn = v => tis.und(v) || tis.nul(v) || tis.nan(v);
-tis.unne = v => tis.unn(v) || tis.ary.emp(v);
-tis.unnei = v => tis.unne(v) || tis.inf(v);
-tis.unneiu = v => tis.unnei(v) || (tis.num(v) ? !isSafe(v) : false);
-tis.unneiuf = v => tis.unnei(v) ||(tis.num(v) ? !tis.ins(v) : false);
-// number部品組合せ
-tis.nan.inf = v=> tis.nan(v) || tis.inf(v);
-tis.nan.fin = v=> tis.nan(v) || tis.fin(v);
-tis.nan.int = v=> tis.nan(v) || tis.int(v);
-tis.nan.inf.int = v=> tis.nan(v) || tis.inf(v) || tis.int(v);
-tis.inf.int = v=> tis.inf(v) || tis.int(v);
-tis.inf.fin = v=> tis.inf(v) || tis.fin(v);
+const tar = {
+    emp: v=>0===v.length,
+    one: v=>1===v.length,
+    has: v=>0 < v.length,
+    mul: v=>1 < v.length,
+}
+for (let n of ['str','ary']) {
+    for (let m of Object.keys(tar)) {
+        tis[n][m] = (v,...a) => tis[n](v,...a) && tar[m](v);
+    }
+}
+const rng = Object.freeze({
+    three: (...args) => {
+//    three: (v,a,b) => {
+//        if (![v,a,b].some(x=>['int','fin','big'].some(n=>tis[n](x)))) {throw new TypeError(`Not v,a,b is int/fin/big`)}
+        if (3!==args.length) {throw new TypeError(`Expected 3 arguments.`)}
+        const [v,a,b] = args;
+        const min = a < b ? a : b;
+        const max = a < b ? b : a;
+        return a===b ? -2 : v<min ? -1 : max<v ? 1 : 0;
+    },
+//    is: (...a) => 0===rng.three(...a),
+    is: (...a) => {
+        const r = rng.three(...a);
+        return 0===r ? true : -2===r ? (()=>{throw TypeError(`min===max`)}) : false;
+    },
+    try: (...a) => {
+        const r = rng.three(...a);
+        if (-2===r) {throw TypeError(`min===max`)}
+        if (-1===r) {throw RangeError(`v<min`)}
+        if ( 1===r) {throw RangeError(`max<v`)}
+        return true;
+    },
+});
 const tnu = {
     pos: v=>0<v,
     neg: v=>v<0,
@@ -89,71 +113,119 @@ const tnu = {
     evn: v=>0===(v%2),
     odd: v=>0!==(v%2),
 }
+const tbi = {
+    pos: v=>0n<v,
+    neg: v=>v<0n,
+    nop: v=>v<=0n,
+    non: v=>0n<=v,
+    evn: v=>0n===(v%2n),
+    odd: v=>0n!==(v%2n),
+}
+/*
 const p2 = (v, bit, signed) => {
     rng.try(bit, 1, 53);
     const b = signed ? bit - 1 : bit;
     const half = 2 ** (b - 1);
     const max = (half - 1) + half;
     const min = signed ? -half : 0;
-    return rng.try(v, min, max);
+    return rng.is(v, min, max);
+};
+*/
+const p2 = (v, bit, signed) => {
+    rng.try(bit, 1, 53);
+    const half = 2 ** (bit - 1); // 符号の有無に関わらず 2^(bit-1) にする (bit=8 なら 128)
+    //const max = signed ? half - 1 : (half - 1) + half; // 127 または 255
+    const max = half - 1 + (signed ? 0 : half); // 127 または 255
+    const min = signed ? -half : 0; // -128 または 0
+    return rng.is(v, min, max);
+};
+const p2b = (v, bit, signed) => {
+  rng.try(bit, 64, 4096);
+  const b = BigInt(bit);
+  const limit = 1n << (signed ? b - 1n : b);
+  const min = signed ? -limit : 0n;
+  const max = limit - 1n;
+  return rng.is(v, min, max);
 };
 for (let s of ['s','u']) {
     for (let b of [8,16,32]) {
-        tis.int[`${s}${b}`] = v => p2(v,b,'s'===s);
+        tis.int[`${s}${b}`] = v => tis.int(v) && p2(v,b,'s'===s);
+    }
+    for (let b of [64,128,256,512,1024]) {
+        tis.big[`${s}${b}`] = v => tis.big(v) && p2b(v,b,'s'===s);
     }
 }
-for (let a of ['big','int','fin']) {
-    for (let b of ['pos','neg','nop','non']) {
-        tis[a][b] = v => tis[a](v) && tnu[b](v);
+const setNB1 = (P,E,b) => P[b] = v => P(v) && E[b](v);
+const setNB2 = (P,E,b,c) => P[c] = v => P(v) && E[b](v) && E[c](v);
+for (let a of ['int','fin']) {
+    for (let b of Object.keys(tnu)) {
+        setNB1(tis[a],tnu,b);
+        if (!['evn','odd'].includes(b)) {
+            for (let c of ['evn','odd']) {
+                setNB2(tis[a][b],tnu,b,c);
+            }
+        }
+    }
+}
+for (let b of Object.keys(tnu)) {
+    setNB1(tis.big,tbi,b);
+    if (!['evn','odd'].includes(b)) {
         for (let c of ['evn','odd']) {
-            tis[a][b]    = v => tis[a](v) && tnu[b](v);
-            tis[a][b][c] = v => tis[a](v) && tnu[b](v) && tnu[c](v);
+            setNB2(tis.big[b],tbi,b,c);
         }
     }
 }
-const buildFnTree = (rootFn, source, wrapper, excludeKeys = []) => {
-    for (const key of Object.keys(source)) {
-        if (excludeKeys.includes(key)) continue;
-        const target = source[key];
-        if (typeof target === 'function') {
-            const wrappedFn = (...args) => wrapper(target, ...args);
-            buildFnTree(wrappedFn, target, wrapper);
-            rootFn[key] = wrappedFn;
-        }
+for (let n of ['int','fin','big']) {
+    tis[n].rng = (...a) => {
+        if (!a.every(x=>tis[n](x))) {throw new TypeError(`The types of arguments v, a, and b should be standardized to ${n}.`)}
+        return rng.tree(...a);
     }
-    return rootFn;
-};
-
-// Nullable型 (tis.nul 自身をルート関数として全ネストを生やす)
-buildFnTree(tis.nul, tis, (fn, v, ...a) => tis.nul(v) || fn(v), ['nul']);
-
-// Array詳細型（要素数＋要素型）
-const tar = {
-    emp: v=>0===v.length,
-    one: v=>1===v.length,
-    has: v=>0 < v.length,
-    mul: v=>1 < v.length,
-    evn: v=>0===(v.length%2),
-    odd: v=>0!==(v.length%2),
 }
-for (const k of Object.keys(tar)) {
-    const l = tar[k].length - 1;
-    tis.ary[k] = buildFnTree(
-        (v, ...a) => tis.ary(v) && tar[k](v, ...a),
-        tis,
-//        (fn, v, ...a) => tis.ary(v) && tar[k](v, ...a.slice(0, l)) && v.every(x => fn(x, ...a.slice(l))),
-        'emp'===k
-            ? (fn, v, ...a) => tis.ary(v) && (tar[k](v) || v.every(x => fn(x)))
-            : (fn, v, ...a) => tis.ary(v) &&  tar[k](v) && v.every(x => fn(x)),
-        ['ary']
-    );
-}
-
-// Nullable型にArray詳細型を生やす
-buildFnTree(tis.nul.ary, tis.ary, (fn, v, ...a) => tis.nul(v) || fn(v));
-//buildFnTree(tis.nul.ary, tis.ary, (fn, v, ...a) => fn(v, ...a) || tis.nul(v));
-
-// tis.null.ary.emp.cls.es6(v)
-*/
 globalThis.tis = tis;
+
+/**
+ * 外部に定義した共通のバリデーション・ラッパー生成関数
+ * （ロード時に一度だけ各ノードごとに生成されます）
+ */
+function createTowFunction(validator, currentPath) {
+    return function(...args) {
+        if (!validator(...args)) {
+            throw new TypeError(`Type mismatch for method '${currentPath}'.`);
+        }
+        return true; // 成功時は true を返却
+    };
+}
+
+function mkTow(obj, currentPath = '') {
+    if (typeof obj === 'function') {
+        const towFn = createTowFunction(obj, currentPath);
+
+        // 関数オブジェクトに紐づくプロパティ（cls.es6 など）を再帰的に処理
+        for (const key of Object.getOwnPropertyNames(obj)) {
+            if (['length', 'name', 'prototype', 'caller', 'arguments'].includes(key)) {
+                continue;
+            }
+            const sub = obj[key];
+            const subPath = currentPath ? `${currentPath}.${key}` : key;
+            if (typeof sub === 'function' || (sub !== null && typeof sub === 'object')) {
+                towFn[key] = mkTow(sub, subPath);
+            } else {
+                towFn[key] = sub;
+            }
+        }
+
+        return towFn;
+    } else if (obj !== null && typeof obj === 'object') {
+        const result = {};
+        for (const key of Object.keys(obj)) {
+            const sub = obj[key];
+            const subPath = currentPath ? `${currentPath}.${key}` : key;
+            result[key] = mkTow(sub, subPath);
+        }
+        return result;
+    } else {
+        return obj;
+    }
+}
+globalThis.tow = mkTow(tis);
 })();
