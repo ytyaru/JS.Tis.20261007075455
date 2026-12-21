@@ -42,7 +42,6 @@ const isIns = v => {
 }
 'es6 es5 nat'.split(' ').map(n=>isIns[n]=v=>isIns(v) && isCls[n](v?.constructor));
 const isSafe = v => Number.MIN_SAFE_INTEGER<=v && v<=Number.MAX_SAFE_INTEGER;
-//const isUns = v => v<Number.MIN_SAFE_INTEGER || Number.MAX_SAFE_INTEGER<v;
 const tis = {
     nun: v=>'und nul nan'.split(' ').some(n=>tis[n](v)),
     und: v=>undefined===v,
@@ -53,7 +52,6 @@ const tis = {
     num: isNum,
     inf: v=>[Infinity,-Infinity].includes(v),
     fin: v=>Number.isFinite(v) && isSafe(v),
-//    fin: v=>Number.isFinite(v) && !isUns(v),
     int: v=>Number.isSafeInteger(v),
     big: v=>'bigint'===typeof v,
     str: v=>'string'===typeof v,
@@ -61,8 +59,6 @@ const tis = {
 
     ref: v=>isObj(v) || isRun(v),
     obj: isObj,
-//    ary: v => Array.isArray(v),
-//    ary: (v,it) => Array.isArray(v) && (tis.fn(it) ? v.every(x=>it(x)) : true),
     ary: (v,it) => Array.isArray(v) && (tis.und(it) ? true : tis.fn(it) ? v.every(x=>it(x)) : (v=>{throw new TypeError(`'it' is not Function`)})),
     pob: v=>isObj(v) && Object.prototype===Object.getPrototypeOf(v), // Plain Object
     nob: v=>isObj(v) && null===Object.getPrototypeOf(v),             // None Prototype Object
@@ -84,15 +80,12 @@ for (let n of ['str','ary']) {
 }
 const rng = Object.freeze({
     three: (...args) => {
-//    three: (v,a,b) => {
-//        if (![v,a,b].some(x=>['int','fin','big'].some(n=>tis[n](x)))) {throw new TypeError(`Not v,a,b is int/fin/big`)}
         if (3!==args.length) {throw new TypeError(`Expected 3 arguments.`)}
         const [v,a,b] = args;
         const min = a < b ? a : b;
         const max = a < b ? b : a;
         return a===b ? -2 : v<min ? -1 : max<v ? 1 : 0;
     },
-//    is: (...a) => 0===rng.three(...a),
     is: (...a) => {
         const r = rng.three(...a);
         return 0===r ? true : -2===r ? (()=>{throw TypeError(`min===max`)}) : false;
@@ -121,20 +114,9 @@ const tbi = {
     evn: v=>0n===(v%2n),
     odd: v=>0n!==(v%2n),
 }
-/*
-const p2 = (v, bit, signed) => {
-    rng.try(bit, 1, 53);
-    const b = signed ? bit - 1 : bit;
-    const half = 2 ** (b - 1);
-    const max = (half - 1) + half;
-    const min = signed ? -half : 0;
-    return rng.is(v, min, max);
-};
-*/
 const p2 = (v, bit, signed) => {
     rng.try(bit, 1, 53);
     const half = 2 ** (bit - 1); // 符号の有無に関わらず 2^(bit-1) にする (bit=8 なら 128)
-    //const max = signed ? half - 1 : (half - 1) + half; // 127 または 255
     const max = half - 1 + (signed ? 0 : half); // 127 または 255
     const min = signed ? -half : 0; // -128 または 0
     return rng.is(v, min, max);
@@ -177,8 +159,8 @@ for (let b of Object.keys(tnu)) {
 }
 for (let n of ['int','fin','big']) {
     tis[n].rng = (...a) => {
-        if (!a.every(x=>tis[n](x))) {throw new TypeError(`The types of arguments v, a, and b should be standardized to ${n}.`)}
-        return rng.tree(...a);
+        if (!a.every(x=>tis[n](x))) {throw new TypeError(`The types of arguments v, a, and b should be standardized to ${n}. :${a}`)}
+        return rng.is(...a);
     }
 }
 globalThis.tis = tis;

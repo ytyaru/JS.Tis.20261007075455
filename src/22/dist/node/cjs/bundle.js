@@ -220,9 +220,9 @@ for (let b of Object.keys(tnu)) {
 for (let n of ["int", "fin", "big"]) {
   tis[n].rng = (...a) => {
     if (!a.every((x) => tis[n](x))) {
-      throw new TypeError(`The types of arguments v, a, and b should be standardized to ${n}.`);
+      throw new TypeError(`The types of arguments v, a, and b should be standardized to ${n}. :${a}`);
     }
-    return rng.tree(...a);
+    return rng.is(...a);
   };
 }
 
