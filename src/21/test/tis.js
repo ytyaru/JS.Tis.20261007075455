@@ -150,6 +150,30 @@ describe("tis", () => {
                 test.each([-1,Number.MIN_SAFE_INTEGER,0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.int.non(v)).toBe(false));
             });
         });
+        describe('s8',()=>{
+            describe('true', () => {
+                test.each([0,-128,127].map(x=>[x]))('%p',v=>expect(tis.int.s8(v)).toBe(true));
+            });
+            describe('false', () => {
+                test.each([-129,128,0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.int.s8(v)).toBe(false));
+            });
+        });
+        describe('s16',()=>{
+            describe('true', () => {
+                test.each([0,-32768,32767].map(x=>[x]))('%p',v=>expect(tis.int.s16(v)).toBe(true));
+            });
+            describe('false', () => {
+                test.each([-32769,32768,0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.int.s16(v)).toBe(false));
+            });
+        });
+        describe('s32',()=>{
+            describe('true', () => {
+                test.each([0,-2147483648,2147483647].map(x=>[x]))('%p',v=>expect(tis.int.s32(v)).toBe(true));
+            });
+            describe('false', () => {
+                test.each([-2147483649,2147483648,0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.int.s32(v)).toBe(false));
+            });
+        });
     });
     describe("big", () => {
         describe('true', () => {
@@ -191,6 +215,15 @@ describe("tis", () => {
                 test.each([-1n,null,undefined,false,'','0',Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.big.non(v)).toBe(false));
             });
         });
+        describe('s32',()=>{
+            describe('true', () => {
+                test.each([0n,-(2n**64n)/2n, ((2n**64n)/2n)-1n].map(x=>[x]))('%p',v=>expect(tis.big.s64(v)).toBe(true));
+            });
+            describe('false', () => {
+                test.each([-((2n**64n)/2n)-1n, ((2n**64n)/2n),0,0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,'','0',Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.big.s64(v)).toBe(false));
+//                test.each([-((2n**64n)/2n)-1, ((2n**64n)/2n),0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,'','0',0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.big.s64(v)).toBe(false));
+            });
+        });
     });
     describe("str", () => {
         describe('true', () => {
@@ -198,6 +231,38 @@ describe("tis", () => {
         });
         describe('false', () => {
             test.each([new String(),Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,0,-1,Number(),0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.str(v)).toBe(false));
+        });
+        describe('emp', () => {
+            describe('true', () => {
+                test.each(['',String()].map(x=>[x]))('%p',v=>expect(tis.str.emp(v)).toBe(true));
+            });
+            describe('false', () => {
+                test.each(['0','01',new String(),Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,0,-1,Number(),0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.str.emp(v)).toBe(false));
+            });
+        });
+        describe('one', () => {
+            describe('true', () => {
+                test.each(['0'].map(x=>[x]))('%p',v=>expect(tis.str.one(v)).toBe(true));
+            });
+            describe('false', () => {
+                test.each(['','01',String(),new String(),Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,0,-1,Number(),0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.str.one(v)).toBe(false));
+            });
+        });
+        describe('has', () => {
+            describe('true', () => {
+                test.each(['0','01'].map(x=>[x]))('%p',v=>expect(tis.str.has(v)).toBe(true));
+            });
+            describe('false', () => {
+                test.each(['',String(),new String(),Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,0,-1,Number(),0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.str.has(v)).toBe(false));
+            });
+        });
+        describe('mul', () => {
+            describe('true', () => {
+                test.each(['01'].map(x=>[x]))('%p',v=>expect(tis.str.mul(v)).toBe(true));
+            });
+            describe('false', () => {
+                test.each(['0','',String(),new String(),Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER,0,-1,Number(),0.1,Number.EPSILON,NaN,Infinity,-Infinity,Number.MAX_VALUE,-Number.MAX_VALUE,new Number(),null,undefined,false,0n,Symbol(),{},[]].map(x=>[x]))('%p',v=>expect(tis.str.mul(v)).toBe(false));
+            });
         });
     });
     describe("sym", () => {

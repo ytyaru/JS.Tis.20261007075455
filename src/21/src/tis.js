@@ -70,18 +70,32 @@ export const tis = {
     cls: isCls,
     fn: isFn,
 };
-tis.ary.emp = (v,...a) => tis.ary(v,...a) && 0===v.length;
-tis.ary.one = (v,...a) => tis.ary(v,...a) && 1===v.length;
-tis.ary.has = (v,...a) => tis.ary(v,...a) && 0 < v.length;
-tis.ary.mul = (v,...a) => tis.ary(v,...a) && 1 < v.length;
+const tar = {
+    emp: v=>0===v.length,
+    one: v=>1===v.length,
+    has: v=>0 < v.length,
+    mul: v=>1 < v.length,
+}
+for (let n of ['str','ary']) {
+    for (let m of Object.keys(tar)) {
+        tis[n][m] = (v,...a) => tis[n](v,...a) && tar[m](v);
+    }
+}
 const rng = Object.freeze({
-    three: (v,a,b) => {
+    three: (...args) => {
+//    three: (v,a,b) => {
 //        if (![v,a,b].some(x=>['int','fin','big'].some(n=>tis[n](x)))) {throw new TypeError(`Not v,a,b is int/fin/big`)}
+        if (3!==args.length) {throw new TypeError(`Expected 3 arguments.`)}
+        const [v,a,b] = args;
         const min = a < b ? a : b;
         const max = a < b ? b : a;
         return a===b ? -2 : v<min ? -1 : max<v ? 1 : 0;
     },
-    is: (...a) => 0===rng.three(...a),
+//    is: (...a) => 0===rng.three(...a),
+    is: (...a) => {
+        const r = rng.three(...a);
+        return 0===r ? true : -2===r ? (()=>{throw TypeError(`min===max`)}) : false;
+    },
     try: (...a) => {
         const r = rng.three(...a);
         if (-2===r) {throw TypeError(`min===max`)}
@@ -106,13 +120,23 @@ const tbi = {
     evn: v=>0n===(v%2n),
     odd: v=>0n!==(v%2n),
 }
+/*
 const p2 = (v, bit, signed) => {
     rng.try(bit, 1, 53);
     const b = signed ? bit - 1 : bit;
     const half = 2 ** (b - 1);
     const max = (half - 1) + half;
     const min = signed ? -half : 0;
-    return rng.try(v, min, max);
+    return rng.is(v, min, max);
+};
+*/
+const p2 = (v, bit, signed) => {
+    rng.try(bit, 1, 53);
+    const half = 2 ** (bit - 1); // 符号の有無に関わらず 2^(bit-1) にする (bit=8 なら 128)
+    //const max = signed ? half - 1 : (half - 1) + half; // 127 または 255
+    const max = half - 1 + (signed ? 0 : half); // 127 または 255
+    const min = signed ? -half : 0; // -128 または 0
+    return rng.is(v, min, max);
 };
 const p2b = (v, bit, signed) => {
   rng.try(bit, 64, 4096);
@@ -120,14 +144,14 @@ const p2b = (v, bit, signed) => {
   const limit = 1n << (signed ? b - 1n : b);
   const min = signed ? -limit : 0n;
   const max = limit - 1n;
-  return rng.try(v, min, max);
+  return rng.is(v, min, max);
 };
 for (let s of ['s','u']) {
     for (let b of [8,16,32]) {
-        tis.int[`${s}${b}`] = v => p2(v,b,'s'===s);
+        tis.int[`${s}${b}`] = v => tis.int(v) && p2(v,b,'s'===s);
     }
     for (let b of [64,128,256,512,1024]) {
-        tis.big[`${s}${b}`] = v => p2b(v,b,'s'===s);
+        tis.big[`${s}${b}`] = v => tis.big(v) && p2b(v,b,'s'===s);
     }
 }
 const setNB1 = (P,E,b) => P[b] = v => P(v) && E[b](v);
@@ -148,5 +172,11 @@ for (let b of Object.keys(tnu)) {
         for (let c of ['evn','odd']) {
             setNB2(tis.big,tbi,b,c);
         }
+    }
+}
+for (let n of ['int','fin','big']) {
+    tis[n].rng = (...a) => {
+        if (!a.every(x=>tis[n](x))) {throw new TypeError(`The types of arguments v, a, and b should be standardized to ${n}.`)}
+        return rng.tree(...a);
     }
 }
